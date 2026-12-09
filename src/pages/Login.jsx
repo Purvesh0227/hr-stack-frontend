@@ -15,6 +15,8 @@ import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
 import { useTheme } from "../contexts/ThemeContext";
 import { signIn } from '@choochmeque/tauri-plugin-google-auth-api';
 
+import { ROLES, getHomePathForRole } from "../utils/roles";
+
 import { consumePostLoginPath } from "../utils/postLoginRedirect";
 
 
@@ -108,15 +110,25 @@ function Login() {
 
     
     const completeLogin = (data) => {
-        const { token, employee } = data;
+        const { token, employee, organizationName, organizationStatus } = data;
 
         localStorage.setItem("token", token);
         localStorage.setItem("employee", JSON.stringify(employee));
         localStorage.setItem("email", employee.email);
         localStorage.setItem("role", employee.role);
+        localStorage.setItem("orgName", organizationName ?? "");
+        localStorage.setItem("orgStatus", organizationStatus ?? "");
 
         showNotification("Login Successful", "success");
-        navigate(consumePostLoginPath(), { replace: true });
+
+        // System admin always goes to its own home; others return to the page they wanted
+        const savedPath = consumePostLoginPath();
+        navigate(
+            employee.role === ROLES.SYSTEM_ADMIN
+                ? getHomePathForRole(employee.role)
+                : savedPath,
+            { replace: true }
+        );
     };
 
     // STEP 1: email + password

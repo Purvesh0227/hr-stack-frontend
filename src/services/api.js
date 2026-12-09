@@ -47,16 +47,24 @@ FILE_API.interceptors.request.use(
 // If token expired/invalid, clear login data and go to login page
 const handleUnauthorized = (error) => {
     if (error.response?.status === 401) {
-        ["token", "employee", "email", "role"].forEach((key) =>
+        ["token", "employee", "email", "role", "orgName", "orgStatus"].forEach((key) =>
             localStorage.removeItem(key)
         );
 
         const loginPath = `${import.meta.env.BASE_URL}login`;
 
-        // avoid redirect loop if already on login
         if (!window.location.pathname.endsWith("/login")) {
             window.location.replace(loginPath);
         }
+    }
+
+    // Company was suspended while the user was working
+    if (
+        error.response?.status === 403 &&
+        error.response?.data?.code === "ORG_NOT_ACTIVE" &&
+        !window.location.pathname.endsWith("/org-status")
+    ) {
+        window.location.replace(`${import.meta.env.BASE_URL}org-status`);
     }
     return Promise.reject(error);
 };
@@ -105,6 +113,7 @@ export const getAdminProfile = (email) =>
 // Admin dashboard analytics
 export const getAnalytics = ({ signal } = {}) =>
     API.get("/analytics", { signal });
+
 
 
 export const getAllEmployees = ({
@@ -387,6 +396,29 @@ export const getSupportTicketUploadUrl = (fileName, contentType) =>
 
 export const getSupportAttachmentViewUrl = (ticketId, attachmentId) =>
     API.get(`/support/admin/${ticketId}/attachments/${attachmentId}/view-url`);
+
+// Company of the logged-in user (status page, sidebar name)
+export const getMyOrganization = () => FILE_API.get("/organization/me");
+
+
+// Calls that must work while logged out (invitation links)
+const PUBLIC_API = axios.create({ baseURL: API_BASE_URL });
+
+// System admin: companies
+export const getOrganizationStats = ({ signal } = {}) =>
+    FILE_API.get("/organization/stats", { signal });
+
+export const getOrganizations = ({ search = "", status = "", page = 0, size = 10, signal } = {}) =>
+    FILE_API.get("/organization", { params: { search, status, page, size }, signal });
+
+export const createOrganization = (data) => FILE_API.post("/organization", data);
+
+// Invitation (public)
+export const validateInvitation = (token) =>
+    PUBLIC_API.get("/invitation/validate", { params: { token } });
+
+export const acceptInvitation = (data) =>
+    PUBLIC_API.post("/invitation/accept", data);
 
 export default API;
 

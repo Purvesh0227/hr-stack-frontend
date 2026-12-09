@@ -25,7 +25,7 @@ function AnnouncementPopup({ role, email }) {
     useEffect(() => {
         // Announcements are intended for employees, not the admin who creates them.
         if (
-            String(role || "").toUpperCase() === "ADMIN" ||
+            ["ADMIN", "SYSTEM_ADMIN"].includes(String(role || "").toUpperCase()) ||
             !storageKey
         ) {
             return;
