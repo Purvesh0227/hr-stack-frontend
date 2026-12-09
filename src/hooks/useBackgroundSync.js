@@ -22,6 +22,7 @@ export default function useBackgroundSync() {
             if (!navigator.onLine) return;
             
             const role = readStorageItem("role");
+            if (role === "SYSTEM_ADMIN") return;
             const isAdmin = role === "ADMIN";
             
         

@@ -6970,3 +6970,12 @@ body.dark .account-dropdown-logout {
         font-size: 17px;
     }
 }
+
+/* sidebar org name */
+.sidebar-org-name {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.75rem;
+    opacity: 0.75;
+    word-break: break-word;
+}

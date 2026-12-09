@@ -38,13 +38,23 @@ function SettingsPage() {
                 </div>
 
                 <div className="security-settings-content">
+                    {/* <ChangePassword email={email} />
+                    <TwoFactorSettings /> */}
                     <ChangePassword email={email} />
-                    <TwoFactorSettings />
+                    {role === "SYSTEM_ADMIN" ? (
+                        <div className="two-factor-settings">
+                            <p>Two-factor login is always on for the system admin.</p>
+                        </div>
+                    ) : (
+                        <TwoFactorSettings />
+                    )}
                 </div>
             </section>
 
-            <NotificationSettings />
+            {/* <NotificationSettings /> */}
+            {role !== "SYSTEM_ADMIN" && <NotificationSettings />}
 
+            {role !== "SYSTEM_ADMIN" && (
             <Profile
                 role={role}
                 employee={employee}
@@ -53,6 +63,7 @@ function SettingsPage() {
                 handleSaveOwnProfile={handleSaveOwnProfile}
                 refreshAdminProfile={refreshAdminProfile}
             />
+              )}
         </div>
     );
 }

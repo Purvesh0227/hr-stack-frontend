@@ -1,5 +1,5 @@
 import { MdDashboard } from "react-icons/md";
-import { FaUserShield } from "react-icons/fa";
+import { FaUserShield, FaBuilding } from "react-icons/fa";
 import { FaUsers } from "react-icons/fa6";
 import { IoSettingsSharp } from "react-icons/io5";
 import { FaCalendarCheck } from "react-icons/fa6";
@@ -8,14 +8,24 @@ import { HiOutlineMenu, HiOutlineX } from "react-icons/hi";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/global.css";
-import { FiLogOut, FiBell, FiSmartphone, FiLifeBuoy } from "react-icons/fi";
-import { clearStorage } from "../utils/storage";
+import { FiBell, FiSmartphone, FiLifeBuoy } from "react-icons/fi";
+import { clearStorage, readStorageItem } from "../utils/storage";
+import { ROLES } from "../utils/roles";
+import { canSeeMenu } from "../utils/permissions";
 import ProfileCard from "./ProfileCard";
+
+const ROLE_TITLE = {
+    [ROLES.SYSTEM_ADMIN]: "System Admin",
+    [ROLES.ADMIN]: "Admin Dashboard",
+    [ROLES.EMPLOYEE]: "Employee Dashboard"
+};
 
 function AdminSidebar({ role, employee, adminProfile }) {
     const navigate = useNavigate();
     const location = useLocation();
     const [isOpen, setIsOpen] = useState(false); // mobile drawer state
+
+    const orgName = readStorageItem("orgName");
 
     const getActiveMenu = () => {
         const path = location.pathname;
@@ -23,12 +33,13 @@ function AdminSidebar({ role, employee, adminProfile }) {
         if (path === "/") return "dashboard";
         if (path.startsWith("/employees")) return "employees";
         if (path.startsWith("/admins")) return "admins";
+        if (path.startsWith("/organizations")) return "organizations";
         if (path.startsWith("/attendance")) return "attendance";
         if (path.startsWith("/announcements")) return "announcements";
         if (path.startsWith("/finance")) return "finance";
         if (path.startsWith("/settings")) return "settings";
         if (path.startsWith("/app-releases")) return "app-releases";
-        if (path.startsWith("/support-tickets")) return "support-tickets"; // Added this line
+        if (path.startsWith("/support-tickets")) return "support-tickets";
 
         return "dashboard";
     };
@@ -39,12 +50,6 @@ function AdminSidebar({ role, employee, adminProfile }) {
     const go = (path) => {
         navigate(path);
         setIsOpen(false);
-    };
-
-    const logout = () => {
-        setIsOpen(false);
-        clearStorage();
-        navigate("/login", { replace: true });
     };
 
     return (
@@ -69,11 +74,11 @@ function AdminSidebar({ role, employee, adminProfile }) {
             <aside className={`sidebar ${isOpen ? "sidebar-open" : ""}`}>
                 <div>
                     <div className="logo-section">
-                        <p>
-                            {role === "ADMIN"
-                                ? "Admin Dashboard"
-                                : "Employee Dashboard"}
-                        </p>
+                        <div>
+                            <p>{ROLE_TITLE[role] || "Dashboard"}</p>
+                            {orgName && <small className="sidebar-org-name">{orgName}</small>}
+                        </div>
+
                         {/* close button, shown only on mobile via CSS */}
                         <button
                             className="sidebar-mobile-close"
@@ -85,82 +90,105 @@ function AdminSidebar({ role, employee, adminProfile }) {
                     </div>
 
                     <nav className="sidebar-menu">
-                        <button
-                            className={activeMenu === "dashboard" ? "active" : ""}
-                            onClick={() => go("/")}
-                        >
-                            <MdDashboard className="icon" />
-                            <span>Dashboard</span>
-                        </button>
-
-                        {role === "ADMIN" && (
-                            <>
-                                <button
-                                    className={activeMenu === "employees" ? "active" : ""}
-                                    onClick={() => go("/employees")}
-                                >
-                                    <FaUsers className="icon" />
-                                    <span>Employees</span>
-                                </button>
-
-                                <button
-                                    className={activeMenu === "admins" ? "active" : ""}
-                                    onClick={() => go("/admins")}
-                                >
-                                    <FaUserShield className="icon" />
-                                    <span>Admins</span>
-                                </button>
-
-                                
-                                <button
-                                    className={activeMenu === "support-tickets" ? "active" : ""}
-                                    onClick={() => go("/support-tickets")}
-                                >
-                                    <FiLifeBuoy className="icon" />
-                                    <span>Support Tickets</span>
-                                </button>
-                            </>
+                        {canSeeMenu(role, "dashboard") && (
+                            <button
+                                className={activeMenu === "dashboard" ? "active" : ""}
+                                onClick={() => go("/")}
+                            >
+                                <MdDashboard className="icon" />
+                                <span>Dashboard</span>
+                            </button>
                         )}
 
-                        <button
-                            className={activeMenu === "attendance" ? "active" : ""}
-                            onClick={() => go("/attendance")}
-                        >
-                            <FaCalendarCheck className="icon" />
-                            <span>Attendance</span>
-                        </button>
+                        {canSeeMenu(role, "organizations") && (
+                            <button
+                                className={activeMenu === "organizations" ? "active" : ""}
+                                onClick={() => go("/organizations")}
+                            >
+                                <FaBuilding className="icon" />
+                                <span>Companies</span>
+                            </button>
+                        )}
 
-                        <button
-                            className={activeMenu === "announcements" ? "active" : ""}
-                            onClick={() => go("/announcements")}
-                        >
-                            <FiBell className="icon" />
-                            <span>Announcements</span>
-                        </button>
+                        {canSeeMenu(role, "employees") && (
+                            <button
+                                className={activeMenu === "employees" ? "active" : ""}
+                                onClick={() => go("/employees")}
+                            >
+                                <FaUsers className="icon" />
+                                <span>Employees</span>
+                            </button>
+                        )}
 
-                        <button
-                            className={activeMenu === "app-releases" ? "active" : ""}
-                            onClick={() => go("/app-releases")}
-                        >
-                            <FiSmartphone className="icon" />
-                            <span>App Releases</span>
-                        </button>
+                        {canSeeMenu(role, "admins") && (
+                            <button
+                                className={activeMenu === "admins" ? "active" : ""}
+                                onClick={() => go("/admins")}
+                            >
+                                <FaUserShield className="icon" />
+                                <span>Admins</span>
+                            </button>
+                        )}
 
-                        <button
-                            className={activeMenu === "finance" ? "active" : ""}
-                            onClick={() => go("/finance")}
-                        >
-                            <MdAccountBalanceWallet className="icon" />
-                            <span>Finance</span>
-                        </button>
+                        {canSeeMenu(role, "support-tickets") && (
+                            <button
+                                className={activeMenu === "support-tickets" ? "active" : ""}
+                                onClick={() => go("/support-tickets")}
+                            >
+                                <FiLifeBuoy className="icon" />
+                                <span>Support Tickets</span>
+                            </button>
+                        )}
 
-                        <button
-                            className={activeMenu === "settings" ? "active" : ""}
-                            onClick={() => go("/settings")}
-                        >
-                            <IoSettingsSharp className="icon" />
-                            <span>Settings</span>
-                        </button>
+                        {canSeeMenu(role, "attendance") && (
+                            <button
+                                className={activeMenu === "attendance" ? "active" : ""}
+                                onClick={() => go("/attendance")}
+                            >
+                                <FaCalendarCheck className="icon" />
+                                <span>Attendance</span>
+                            </button>
+                        )}
+
+                        {canSeeMenu(role, "announcements") && (
+                            <button
+                                className={activeMenu === "announcements" ? "active" : ""}
+                                onClick={() => go("/announcements")}
+                            >
+                                <FiBell className="icon" />
+                                <span>Announcements</span>
+                            </button>
+                        )}
+
+                        {canSeeMenu(role, "app-releases") && (
+                            <button
+                                className={activeMenu === "app-releases" ? "active" : ""}
+                                onClick={() => go("/app-releases")}
+                            >
+                                <FiSmartphone className="icon" />
+                                <span>App Releases</span>
+                            </button>
+                        )}
+
+                        {canSeeMenu(role, "finance") && (
+                            <button
+                                className={activeMenu === "finance" ? "active" : ""}
+                                onClick={() => go("/finance")}
+                            >
+                                <MdAccountBalanceWallet className="icon" />
+                                <span>Finance</span>
+                            </button>
+                        )}
+
+                        {canSeeMenu(role, "settings") && (
+                            <button
+                                className={activeMenu === "settings" ? "active" : ""}
+                                onClick={() => go("/settings")}
+                            >
+                                <IoSettingsSharp className="icon" />
+                                <span>Settings</span>
+                            </button>
+                        )}
                     </nav>
                 </div>
                 <div className="sidebar-profile-section">
