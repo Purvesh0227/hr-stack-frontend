@@ -1,3 +1,7 @@
+/* ==========================================
+   BASE SYSTEM ADMIN STYLES
+   ========================================== */
+
 .sa-muted {
     color: var(--text-secondary);
 }
@@ -133,7 +137,10 @@
     font: inherit;
 }
 
-/* Modal */
+/* ==========================================
+   MODALS & FORMS
+   ========================================== */
+
 .sa-modal-backdrop {
     position: fixed;
     inset: 0;
@@ -191,6 +198,17 @@
     margin-top: 16px;
 }
 
+.sa-modal textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font: inherit;
+    resize: vertical;
+}
+
 /* Set Password page (public, outside the shell) */
 .sa-center-page {
     min-height: 100vh;
@@ -217,8 +235,562 @@
     font-size: 1.4rem;
 }
 
+/* ==========================================
+   COMPANY DETAIL PAGE FIXES (GRID & TABLE)
+   ========================================== */
+
+/* Fix the Info Card Grid (Code, Source, Employees, etc.) */
+.sa-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 24px;
+    margin: 16px 0;
+}
+
+.sa-info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.sa-info-item span {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.sa-info-item strong {
+    font-size: 1rem;
+    color: var(--text-primary);
+    word-break: break-all;
+}
+
+/* Action Buttons Row */
+.sa-action-bar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+/* Document Table Inputs & Buttons */
+.sa-doc-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.sa-doc-upload {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 200px;
+}
+
+.employee-table .sa-doc-upload input[type="text"],
+.employee-table .sa-doc-upload input[type="file"] {
+    width: 100%;
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+}
+
+.employee-table .sa-doc-upload button {
+    width: 100%;
+}
+
+/* Audit Log List */
+.sa-audit-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sa-audit-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.sa-audit-item:first-child {
+    border-top: none;
+}
+
+.sa-audit-item strong {
+    font-size: 0.95rem;
+    color: var(--text-primary);
+}
+
+.sa-audit-item small {
+    font-size: 0.8rem;
+}
+
+/* Responsive */
 @media (max-width: 768px) {
     .sa-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Organization detail */
+.sa-organization-detail {
+    display: grid;
+    gap: 20px;
+}
+
+.sa-organization-detail .admins-page-header {
+    margin-bottom: 0;
+}
+
+.sa-org-skeleton-heading {
+    display: grid;
+    justify-items: start;
+    gap: 9px;
+    padding-bottom: 4px;
+}
+
+.sa-org-skeleton-back {
+    width: 120px;
+    height: 12px;
+}
+
+.sa-org-skeleton-title {
+    width: min(280px, 70vw);
+    height: 28px;
+}
+
+.sa-org-skeleton-subtitle {
+    width: min(320px, 80vw);
+    height: 13px;
+}
+
+.sa-org-skeleton-section-title {
+    width: 120px;
+    height: 16px;
+}
+
+.sa-org-skeleton-info {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 20px 24px;
+    margin: 0;
+    padding: 20px;
+}
+
+.sa-org-skeleton-field {
+    display: grid;
+    gap: 9px;
+}
+
+.sa-org-skeleton-label {
+    width: 54px;
+    height: 11px;
+}
+
+.sa-org-skeleton-value {
+    width: min(140px, 100%);
+    height: 15px;
+}
+
+.sa-org-skeleton-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px 16px;
+}
+
+.sa-org-skeleton-action {
+    width: 118px;
+    height: 38px;
+    border-radius: 8px;
+}
+
+.sa-org-skeleton-rows {
+    display: grid;
+    gap: 8px;
+    padding: 12px 16px 16px;
+}
+
+.sa-org-skeleton-row {
+    width: 100%;
+    height: 14px;
+    border-radius: 5px;
+}
+
+.sa-org-heading {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+}
+
+.sa-org-back-link {
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.sa-org-back-link:hover {
+    color: var(--text-primary);
+}
+
+.sa-org-heading .dashboard-eyebrow {
+    margin: 4px 0 0;
+}
+
+.sa-org-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.sa-org-title-row .sa-pill {
+    margin-top: 2px;
+}
+
+.sa-org-heading .admins-page-subtitle {
+    margin: 0;
+}
+
+.sa-organization-detail > .admin-card {
+    min-width: 0;
+}
+
+.sa-organization-detail .sa-detail-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: 20px 24px;
+    margin: 0;
+    padding: 20px;
+}
+
+.sa-organization-detail .sa-info-item {
+    min-width: 0;
+    gap: 7px;
+}
+
+.sa-organization-detail .sa-info-item > span {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.sa-organization-detail .sa-info-item > strong {
+    font-size: 14px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.sa-info-code {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.sa-info-code code {
+    overflow-wrap: anywhere;
+}
+
+.sa-organization-detail .sa-info-code .secondary-btn {
+    min-width: 0;
+    height: 34px;
+    padding: 0 12px;
+}
+
+.sa-action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 16px 16px;
+}
+
+.sa-action-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: auto;
+    min-width: 0;
+    min-height: 38px;
+    padding: 7px 11px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+.sa-action-button:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background: var(--bg-hover-row);
+    transform: translateY(-1px);
+}
+
+.sa-action-button:focus-visible {
+    outline: 2px solid var(--bg-primary-btn);
+    outline-offset: 2px;
+}
+
+.sa-action-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.sa-action-button-primary {
+    border-color: var(--bg-primary-btn);
+    background: var(--bg-primary-btn);
+    color: var(--text-on-active);
+}
+
+.sa-action-button-primary:hover:not(:disabled) {
+    border-color: var(--bg-primary-btn-hover);
+    background: var(--bg-primary-btn-hover);
+}
+
+.sa-action-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: currentColor;
+}
+
+.sa-action-icon svg {
+    width: 15px;
+    height: 15px;
+}
+
+.sa-action-button-danger {
+    color: var(--danger);
+}
+
+.sa-action-copy {
+    line-height: 1.2;
+}
+
+.sa-organization-detail .sa-danger-btn {
+    color: var(--danger);
+    border-color: var(--danger);
+}
+
+.sa-organization-detail .sa-danger-btn:hover:not(:disabled) {
+    background: rgba(220, 38, 38, 0.06);
+}
+
+.sa-doc-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.sa-organization-detail .sa-doc-actions .primary-btn,
+.sa-organization-detail .sa-doc-actions .secondary-btn {
+    min-width: 0;
+    height: 36px;
+    padding: 0 12px;
+}
+
+.sa-doc-upload {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 190px;
+}
+
+.sa-organization-detail .sa-doc-upload input {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+}
+
+.sa-organization-detail .sa-doc-upload input[type="file"] {
+    min-height: 42px;
+    padding: 6px;
+}
+
+.sa-organization-detail .sa-doc-upload .secondary-btn {
+    width: 100%;
+    min-width: 0;
+}
+
+.sa-organization-detail .employee-table {
+    min-width: 900px;
+}
+
+.sa-admin-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.sa-admin-status::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+}
+
+.sa-admin-status-active {
+    color: var(--status-active-text);
+}
+
+.sa-history-card .admin-card-header {
+    align-items: center;
+}
+
+.sa-history-count {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--bg-hover-row);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.sa-organization-detail .sa-audit-list {
+    list-style: none;
+    margin: 0;
+    padding: 4px 16px 8px;
+}
+
+.sa-organization-detail .sa-audit-item {
+    display: grid;
+    grid-template-columns: 7px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 10px;
+    min-width: 0;
+    padding: 10px 0;
+    border: 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.sa-organization-detail .sa-audit-item:last-child {
+    border-bottom: 0;
+}
+
+.sa-audit-marker {
+    width: 6px;
+    height: 6px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: var(--bg-primary-btn);
+}
+
+.sa-audit-content {
+    min-width: 0;
+    flex: 1;
+}
+
+.sa-organization-detail .sa-audit-item strong {
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.sa-organization-detail .sa-audit-item time {
+    flex: 0 0 auto;
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.sa-audit-content p {
+    margin: 3px 0 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.sa-history-empty {
+    margin: 0;
+    padding: 18px 16px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    text-align: center;
+}
+
+.sa-history-empty p {
+    margin: 0;
+}
+
+@media (max-width: 600px) {
+    .sa-organization-detail {
+        gap: 16px;
+    }
+
+    .sa-org-heading {
+        gap: 7px;
+    }
+
+    .sa-org-title-row {
+        gap: 8px;
+    }
+
+    .sa-organization-detail .sa-detail-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        padding: 16px;
+    }
+
+    .sa-org-skeleton-info {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        padding: 16px;
+    }
+
+    .sa-action-bar {
+        padding: 10px 12px 12px;
+    }
+
+    .sa-organization-detail .sa-audit-list {
+        padding: 4px 12px 8px;
+    }
+
+    .sa-organization-detail .sa-audit-item {
+        grid-template-columns: 7px minmax(0, 1fr);
+    }
+
+    .sa-organization-detail .sa-audit-item time {
+        grid-column: 2;
+        margin-top: -5px;
+        text-align: left;
+    }
+
+    .sa-history-empty {
+        padding: 16px 12px;
+    }
+}
+
+@media (max-width: 380px) {
+    .sa-organization-detail .sa-detail-grid {
         grid-template-columns: 1fr;
     }
 }

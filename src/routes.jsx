@@ -11,6 +11,8 @@ import OrgStatusPage from "./pages/OrgStatusPage";
 import SetPassword from "./pages/SetPassword";
 import { ROLES } from "./utils/roles";
 
+import OrganizationDetailPage from "./pages/SystemAdmin/OrganizationDetailPage";
+
 import SupportTicketsPage from "./pages/Dashboard/SupportTicketsPage";
 
 import PrivacyPolicy from "./pages/PrivacyPolicy";
@@ -83,6 +85,10 @@ function AppRoutes() {
                 {/* System admin only */}
                 <Route path="organizations" element={
                     <RoleRoute allowedRoles={[ROLES.SYSTEM_ADMIN]}><OrganizationsPage /></RoleRoute>
+                } />
+
+                <Route path="organizations/:id" element={
+                    <RoleRoute allowedRoles={[ROLES.SYSTEM_ADMIN]}><OrganizationDetailPage /></RoleRoute>
                 } />
 
                 {/* Company admin only */}
