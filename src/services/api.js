@@ -420,5 +420,44 @@ export const validateInvitation = (token) =>
 export const acceptInvitation = (data) =>
     PUBLIC_API.post("/invitation/accept", data);
 
+// System admin: company details and actions 
+export const getOrganizationDetail = (id) =>
+    FILE_API.get(`/organization/${id}`);
+
+export const getOrganizationAuditLog = (id) =>
+    FILE_API.get(`/organization/${id}/audit-log`);
+
+export const uploadOrganizationDocument = (id, formData) =>
+    FILE_API.post(`/organization/${id}/documents`, formData, {
+        headers: { "Content-Type": undefined }
+    });
+
+export const getOrganizationDocumentViewUrl = (id, docType) =>
+    FILE_API.get(`/organization/${id}/documents/${docType}/view-url`);
+
+export const verifyOrganizationDocument = (id, docType) =>
+    FILE_API.patch(`/organization/${id}/documents/${docType}/verify`);
+
+export const rejectOrganizationDocument = (id, docType, reason) =>
+    FILE_API.patch(`/organization/${id}/documents/${docType}/reject`, { reason });
+
+export const approveOrganization = (id) =>
+    FILE_API.patch(`/organization/${id}/approve`);
+
+export const rejectOrganization = (id, reason) =>
+    FILE_API.patch(`/organization/${id}/reject`, { reason });
+
+export const suspendOrganization = (id, reason) =>
+    FILE_API.patch(`/organization/${id}/suspend`, { reason });
+
+export const activateOrganization = (id) =>
+    FILE_API.patch(`/organization/${id}/activate`);
+
+export const regenerateOrganizationCode = (id) =>
+    FILE_API.patch(`/organization/${id}/regenerate-code`);
+
+export const inviteOrganizationAdmin = (id, data) =>
+    FILE_API.post(`/organization/${id}/admins/invite`, data);
+
 export default API;
 

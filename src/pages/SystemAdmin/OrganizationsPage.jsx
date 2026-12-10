@@ -11,6 +11,7 @@ import { getOrganizations, isRequestCancelled } from "../../services/api";
 import { getErrorMessage } from "../../utils/errorUtils";
 import { formatDate } from "../../utils/dateUtils";
 import "../../styles/systemAdmin.css";
+import { useNavigate } from "react-router-dom";
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -53,6 +54,8 @@ function OrganizationsPage() {
     const [refreshKey, setRefreshKey] = useState(0);
 
     const [showAddModal, setShowAddModal] = useState(false);
+
+    const navigate = useNavigate();
 
     const debouncedSearch = useDebounce(searchTerm.trim(), 400);
 
@@ -227,7 +230,11 @@ function OrganizationsPage() {
                                     </thead>
                                     <tbody>
                                         {orgs.map((org) => (
-                                            <tr key={org.id}>
+                                            <tr
+                                                key={org.id}
+                                                className="sa-row-link"
+                                                onClick={() => navigate(`/organizations/${org.id}`)}
+                                            >
                                                 <td>{org.name}</td>
                                                 <td><code>{org.orgCode}</code></td>
                                                 <td>
