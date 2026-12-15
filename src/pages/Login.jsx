@@ -463,16 +463,10 @@ function Login() {
                         <div className="login-register">
 
                             {step === "credentials" ? (
-                                <>
                                     <span>
-                                        Don't have an account?
+                                        New employee? Ask your admin for an invite link.
                                     </span>
-
-                                    <Link to="/register">
-                                        Create an account
-                                    </Link>
-                                </>
-                            ) : (
+                                ) : (
                                 <button
                                     type="button"
                                     className="login-forgot-link"

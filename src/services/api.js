@@ -89,7 +89,7 @@ export const registerEmployee = (employeeData) => API.post("/register", employee
 );
 
 // Create Admin
-export const createAdmin = (adminData) =>  API.post("/createAdmin", adminData);
+// export const createAdmin = (adminData) =>  API.post("/createAdmin", adminData);
 
 // Get All Admins
 // Get All Admins (server-side search + joining date range + pagination)
@@ -335,8 +335,8 @@ export const uploadDocumentDirectlyToMinio = (uploadUrl, file) =>
     export const googleLogin = (idToken) => API.post("/google-login", { idToken });
 
     //google sign-up 
-    export const googleSignupStart = (idToken) => API.post("/google-signup/start", { idToken });
-    export const googleSignupComplete = (data) => API.post("/google-signup/complete", data);
+    // export const googleSignupStart = (idToken) => API.post("/google-signup/start", { idToken });
+    // export const googleSignupComplete = (data) => API.post("/google-signup/complete", data);
 
     // ---------------- QR Attendance ----------------
 
@@ -458,6 +458,16 @@ export const regenerateOrganizationCode = (id) =>
 
 export const inviteOrganizationAdmin = (id, data) =>
     FILE_API.post(`/organization/${id}/admins/invite`, data);
+
+export const createEmployeeInvite = (data) => API.post("/invitation", data);
+export const getPendingEmployeeInvites = () => API.get("/invitation/pending");
+export const resendEmployeeInvite = (id) => API.post(`/invitation/${id}/resend`);
+export const cancelEmployeeInvite = (id) => API.delete(`/invitation/${id}`);
+
+export const createAdminInvite = (data) => API.post("/invitation/admin", data);
+export const getPendingAdminInvites = () => API.get("/invitation/admin/pending");
+export const resendAdminInvite = (id) => API.post(`/invitation/admin/${id}/resend`);
+export const cancelAdminInvite = (id) => API.delete(`/invitation/admin/${id}`);
 
 export default API;
 

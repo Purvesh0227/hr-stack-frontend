@@ -6,12 +6,12 @@
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
-  <url>
+  <!-- <url>
     <loc>https://purvesh0227.github.io/hr-stack-frontend/register</loc>
     <lastmod>2026-11-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
-  </url>
+  </url> -->
   <!-- These will work once we build the pages -->
   <url>
     <loc>https://purvesh0227.github.io/hr-stack-frontend/privacy-policy</loc>
