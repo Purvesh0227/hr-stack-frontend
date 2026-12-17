@@ -463,16 +463,12 @@ function Login() {
                         <div className="login-register">
 
                             {step === "credentials" ? (
-                                <>
-                                    <span>
-                                        Don't have an account?
-                                    </span>
-
-                                    <Link to="/register">
-                                        Create an account
-                                    </Link>
-                                </>
-                            ) : (
+                                <div className="login-register" style={{ flexDirection: "column", alignItems: "center", gap: 6 }}>
+                                    <span>New employee? Ask your admin for an invite link.</span>
+                                    <span>New company? <Link to="/register-org">Register your company</Link></span>
+                                </div>
+                 
+                                ) : (
                                 <button
                                     type="button"
                                     className="login-forgot-link"

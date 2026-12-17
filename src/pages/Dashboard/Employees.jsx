@@ -1,6 +1,7 @@
 import { Navigate, useOutletContext } from "react-router-dom";
 import EmployeeTable from "../../components/dashboard/EmployeeTable";
 import EmployeeModal from "../../components/EmployeeModal";
+import InviteEmployeeSection from "../../components/dashboard/InviteEmployeeSection";
 
 function Employees() {
     const {
@@ -72,7 +73,7 @@ function Employees() {
                         </strong>
                     </div>
                 </div>
-
+                <InviteEmployeeSection />
                 {/* Employee Table */}
                 <EmployeeTable
                     employees={employees}

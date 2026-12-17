@@ -1,6 +1,6 @@
 import fs from 'fs';
 
-const routes = ['privacy-policy', 'help', 'support', 'login', 'register'];
+const routes = ['privacy-policy', 'help', 'support', 'login', 'register', 'register-org'];
 const dist = 'dist';
 
 for (const route of routes) {

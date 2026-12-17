@@ -10,6 +10,7 @@ import OrgStatusGate from "./components/OrgStatusGate";
 import OrgStatusPage from "./pages/OrgStatusPage";
 import SetPassword from "./pages/SetPassword";
 import { ROLES } from "./utils/roles";
+import RegisterOrg from "./pages/RegisterOrg";
 
 import OrganizationDetailPage from "./pages/SystemAdmin/OrganizationDetailPage";
 
@@ -53,6 +54,7 @@ function AppRoutes() {
         <Routes>
             <Route path="/login" element={<AuthEntry> <Login /> </AuthEntry>} />
             <Route path="/register" element={<AuthEntry> <Register /> </AuthEntry>} />
+            <Route path="/register-org" element={<RegisterOrg />} />
             <Route path="/set-password" element={<SetPassword />} />
 
             <Route path="/verify-email" element={<VerifyEmail />} />

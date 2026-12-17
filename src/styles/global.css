@@ -6979,3 +6979,30 @@ body.dark .account-dropdown-logout {
     opacity: 0.75;
     word-break: break-word;
 }
+
+/* Center the Register page when only one card is shown (error / success / checking) */
+.register-page-centered {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    width: 100%;
+    padding: 24px;
+    background: var(--bg-primary, #f4f6f9);
+}
+
+.register-centered-card {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+}
+
+.register-centered-btn {
+    display: block;
+    width: 100%;
+    text-align: center;
+    line-height: 1.2;
+    padding: 14px 16px;
+    text-decoration: none;
+    color: #fff;
+}
