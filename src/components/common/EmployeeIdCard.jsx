@@ -26,6 +26,19 @@ const EmployeeIdCard = forwardRef(function EmployeeIdCard(
         return null;
     }
 
+    // TASK 080: brand the card with the employee's company name.
+    // System admin has no company — fall back to HR-Stack.
+    const role = (localStorage.getItem("role") || "").toUpperCase();
+    const orgName = (localStorage.getItem("orgName") || "").trim();
+    const brandText =
+        role === "SYSTEM_ADMIN" || !orgName
+            ? "HR-STACK"
+            : orgName;
+    // Keep the visual look consistent — uppercase for the header,
+    // mixed case for the "information" section on the back.
+    const brandHeader = brandText.toUpperCase();
+    const brandNice = brandText;
+
     const styles = {
         card: {
             width: "340px",
@@ -203,7 +216,7 @@ const EmployeeIdCard = forwardRef(function EmployeeIdCard(
     const renderHeader = (title) => (
         <div style={styles.header}>
             <h2 style={styles.companyName}>
-                HR-STACK
+                {brandHeader}
             </h2>
 
             <p style={styles.cardTitle}>
@@ -296,7 +309,7 @@ const EmployeeIdCard = forwardRef(function EmployeeIdCard(
 
             <div style={styles.footer}>
                 <p style={styles.footerText}>
-                    • HR-STACK •
+                    • {brandHeader} •
                 </p>
             </div>
         </>
@@ -312,12 +325,12 @@ const EmployeeIdCard = forwardRef(function EmployeeIdCard(
                 <div style={styles.backSection}>
 
                     <p style={styles.companyInfo}>
-                        HR-STACK
+                        {brandNice}
                     </p>
 
                     <p style={styles.companyInfo}>
                         This identity card is issued to the
-                        authorized employee of HR-STACK.
+                        authorized employee of {brandNice}.
                     </p>
 
                 </div>
@@ -332,7 +345,7 @@ const EmployeeIdCard = forwardRef(function EmployeeIdCard(
                     <ul style={styles.termsList}>
 
                         <li>
-                            This ID card is the property of HR-STACK.
+                            This ID card is the property of {brandNice}.
                         </li>
 
                         <li>
@@ -372,7 +385,7 @@ const EmployeeIdCard = forwardRef(function EmployeeIdCard(
                     </h3>
 
                     <p style={styles.companyInfo}>
-                        Please return this card to HR-STACK
+                        Please return this card to {brandNice}
                         administration.
                     </p>
                     <br></br>
@@ -383,7 +396,7 @@ const EmployeeIdCard = forwardRef(function EmployeeIdCard(
 
             <div style={styles.footer}>
                 <p style={styles.footerText}>
-                    • HR-STACK •
+                    • {brandHeader} •
                 </p>
             </div>
         </>

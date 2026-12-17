@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/global.css";
 import { FiBell, FiSmartphone, FiLifeBuoy } from "react-icons/fi";
-import { clearStorage, readStorageItem } from "../utils/storage";
+import { clearStorage } from "../utils/storage";
 import { ROLES } from "../utils/roles";
 import { canSeeMenu } from "../utils/permissions";
 import ProfileCard from "./ProfileCard";
@@ -25,7 +25,6 @@ function AdminSidebar({ role, employee, adminProfile }) {
     const location = useLocation();
     const [isOpen, setIsOpen] = useState(false); // mobile drawer state
 
-    const orgName = readStorageItem("orgName");
 
     const getActiveMenu = () => {
         const path = location.pathname;
@@ -76,7 +75,6 @@ function AdminSidebar({ role, employee, adminProfile }) {
                     <div className="logo-section">
                         <div>
                             <p>{ROLE_TITLE[role] || "Dashboard"}</p>
-                            {orgName && <small className="sidebar-org-name">{orgName}</small>}
                         </div>
 
                         {/* close button, shown only on mobile via CSS */}
