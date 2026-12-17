@@ -420,6 +420,11 @@ export const validateInvitation = (token) =>
 export const acceptInvitation = (data) =>
     PUBLIC_API.post("/invitation/accept", data);
 
+export const registerOrganization = (formData) =>
+    PUBLIC_API.post("/public/organization/register", formData, {
+        headers: { "Content-Type": "multipart/form-data" }
+    });
+
 // System admin: company details and actions 
 export const getOrganizationDetail = (id) =>
     FILE_API.get(`/organization/${id}`);
