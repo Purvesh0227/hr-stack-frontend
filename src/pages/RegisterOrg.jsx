@@ -13,7 +13,7 @@ import "../styles/registerOrg.css";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const ALLOWED_FILE_TYPES = ["application/pdf", "image/jpeg", "image/png"];
-const DOC_NUMBER_REGEX = /^[A-Za-z0-9/\-]{3,50}$/;
+const DOC_NUMBER_REGEX = /^[A-Za-z0-9/-]{3,50}$/;
 const NO_SPACES = /^\S+$/;
 
 function RegisterOrg() {
