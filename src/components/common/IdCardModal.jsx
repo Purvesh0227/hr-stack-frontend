@@ -73,7 +73,10 @@ function IdCardModal({ profile, onClose }) {
             );
 
             const employeeId = profile.empId || profile.id || "EMPLOYEE";
-            pdf.save(`HR-STACK-ID-CARD-${employeeId}.pdf`);
+            const orgName = (localStorage.getItem("orgName") || "HR-STACK").replace(/\s+/g, "-");
+            const role = localStorage.getItem("role") || "";
+            const brand = role === "SYSTEM_ADMIN" ? "HR-STACK" : orgName;
+            pdf.save(`${brand}-ID-CARD-${employeeId}.pdf`);
         } catch (error) {
             console.error("ID card download error:", error);
             window.alert("Unable to download ID card.");

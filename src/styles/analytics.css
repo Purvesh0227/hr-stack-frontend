@@ -268,3 +268,20 @@
     .an-skel { animation: none; }
     .an-card, .an-btn { transition: none; }
 }
+
+/* TASK 080: KPI trend arrows (green up / red down) */
+.trend-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+.trend-up    { color: #16a34a; }
+.trend-down  { color: #dc2626; }
+.trend-flat  { color: var(--text-secondary, #6b7280); }
+
+[data-theme="dark"] .trend-up   { color: #4ade80; }
+[data-theme="dark"] .trend-down { color: #f87171; }

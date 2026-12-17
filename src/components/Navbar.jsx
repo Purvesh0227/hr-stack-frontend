@@ -4,9 +4,18 @@ import ThemeToggle from "./ThemeToggle";
 import NotificationBell from "./common/NotificationBell";
 import ProfileCard from "./ProfileCard";
 import GlobalSearch from "./GlobalSearch";
+import { readStorageItem } from "../utils/storage";
 
 function Navbar({ role, employee, adminProfile }) {
     const navigate = useNavigate();
+
+    // TASK 080: brand the navbar with the employee's company name.
+    // System admin has no company — fall back to HRStack.
+    const orgName = (readStorageItem("orgName") || "").trim();
+    const brandText =
+        role === "SYSTEM_ADMIN" || !orgName
+            ? "HRStack"
+            : orgName;
 
     return (
         <header className="navbar">
@@ -14,8 +23,9 @@ function Navbar({ role, employee, adminProfile }) {
                 className="navbar-logo"
                 onClick={() => navigate("/")}
                 type="button"
+                title={brandText}
             >
-                HRStack
+                {brandText}
             </button>
 
             <GlobalSearch />
@@ -38,4 +48,3 @@ function Navbar({ role, employee, adminProfile }) {
 }
 
 export default Navbar;
-
