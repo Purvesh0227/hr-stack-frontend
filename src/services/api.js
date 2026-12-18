@@ -425,6 +425,9 @@ export const registerOrganization = (formData) =>
         headers: { "Content-Type": "multipart/form-data" }
     });
 
+export const renameMyOrganization = (name) =>
+    FILE_API.patch("/organization/me", { name });
+
 // System admin: company details and actions 
 export const getOrganizationDetail = (id) =>
     FILE_API.get(`/organization/${id}`);
