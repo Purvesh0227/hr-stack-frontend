@@ -28,8 +28,13 @@ function Support() {
     const { showNotification } = useNotification();
     const fileInputRef = useRef(null);
     
-    // Check if user is logged in
+    // Check if user is logged in (any role)
     const isLoggedIn = Boolean(localStorage.getItem("token"));
+
+    // Only company users can submit / list tickets.
+    const role = (localStorage.getItem("role") || "").toUpperCase();
+    const isCompanyUser = isLoggedIn && role !== "SYSTEM_ADMIN";
+    const canUseMyTickets = isCompanyUser;
 
     // Form state
     const [subject, setSubject] = useState("");
@@ -48,19 +53,19 @@ function Support() {
         return () => window.removeEventListener("resize", handleResize);
     }, []);
 
-    useEffect(() => {
-        if (isLoggedIn) {
-            const fetchMyTickets = async () => {
-                try {
-                    const { data } = await getMySupportTickets(0, 5);
-                    setMyTickets(data.content || []);
-                } catch (error) {
-                    console.error("Failed to load tickets", error);
-                }
-            };
-            fetchMyTickets();
-        }
-    }, [isLoggedIn]);
+        useEffect(() => {
+        if (!canUseMyTickets) return;
+
+        const fetchMyTickets = async () => {
+            try {
+                const { data } = await getMySupportTickets(0, 5);
+                setMyTickets(data.content || []);
+            } catch (error) {
+                setMyTickets([]);
+            }
+        };
+        fetchMyTickets();
+    }, [canUseMyTickets]);
 
     const handleExit = () => {
         if (isLoggedIn) navigate("/"); else navigate("/login");
@@ -237,18 +242,24 @@ function Support() {
                         {/* RIGHT COLUMN: Form or Login Prompt */}
                         <div style={{ background: "var(--bg-card)", padding: isMobile ? "24px" : "40px", borderRadius: "16px", border: "1px solid var(--border-color)", boxShadow: "0 10px 40px rgba(0,0,0,0.03)" }}>
                             
-                            {!isLoggedIn ? (
+                            {!isCompanyUser ? (
                                 <div style={{ textAlign: "center", padding: "40px 0" }}>
                                     <div style={{ width: "64px", height: "64px", background: "rgba(59, 130, 246, 0.1)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px auto", color: "#3b82f6" }}>
                                         <FiLock size={32} />
                                     </div>
-                                    <h2 style={{ color: "var(--text-primary)", marginBottom: "10px", fontSize: "24px" }}>Sign in required</h2>
+                                    <h2 style={{ color: "var(--text-primary)", marginBottom: "10px", fontSize: "24px" }}>
+                                        {isLoggedIn ? "Not available for system admin" : "Sign in required"}
+                                    </h2>
                                     <p style={{ color: "var(--text-secondary)", marginBottom: "30px", fontSize: "15px" }}>
-                                        You need to be logged in to submit a support ticket.
+                                        {isLoggedIn
+                                            ? "Support tickets are for company users. Use the email or phone contacts to the left for help."
+                                            : "You need to be logged in to submit a support ticket."}
                                     </p>
-                                    <Link to="/login" style={{ display: "inline-block", padding: "12px 32px", background: "var(--bg-primary-btn)", color: "var(--text-on-active)", borderRadius: "8px", fontWeight: "600", textDecoration: "none", fontSize: "15px" }}>
-                                        Go to Login
-                                    </Link>
+                                    {!isLoggedIn && (
+                                        <Link to="/login" style={{ display: "inline-block", padding: "12px 32px", background: "var(--bg-primary-btn)", color: "var(--text-on-active)", borderRadius: "8px", fontWeight: "600", textDecoration: "none", fontSize: "15px" }}>
+                                            Go to Login
+                                        </Link>
+                                    )}
                                 </div>
                             ) : submitted ? (
                                 <div style={{ textAlign: "center", padding: "40px 0" }}>
@@ -347,7 +358,7 @@ function Support() {
                     </div>
 
                     {/* BOTTOM SECTION: My Recent Tickets */}
-                    {isLoggedIn && myTickets.length > 0 && (
+                    {canUseMyTickets && myTickets.length > 0 && (
                         <div style={{ marginTop: "60px" }}>
                             <h2 style={{ color: "var(--text-primary)", fontSize: "24px", marginBottom: "20px" }}>My Recent Tickets</h2>
                             <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", overflow: "hidden" }}>
