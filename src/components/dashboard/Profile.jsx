@@ -1,19 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Loader from "../Loader";
-import { getEmployeeDocumentViewUrl, updateEmployeeProfilePhoto, getAdminProfile } from "../../services/api";
+import {
+    getEmployeeDocumentViewUrl,
+    updateEmployeeProfilePhoto,
+    getAdminProfile,
+    getMyOrganization,
+    renameMyOrganization
+} from "../../services/api";
 import PdfViewer from "../common/PdfViewer";
 import EmployeeIdCard from "../common/EmployeeIdCard";
-import { FiEdit2, FiEye } from "react-icons/fi";
+import { FiBriefcase, FiEdit2, FiEye } from "react-icons/fi";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { formatDate } from "../../utils/dateUtils";
 import { formatPhoneNumber } from "../../utils/phoneFormatter";
 import { useLocation, useNavigate } from "react-router-dom";
-
+import { useNotification } from "../../contexts/NotificationContext";
+import { getErrorMessage } from "../../utils/errorUtils";
 
 function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnProfile, refreshAdminProfile }) {
     const profile = role === "ADMIN" ? adminProfile : employee;
+
+    const { showNotification } = useNotification();
 
     const [documents, setDocuments] = useState([]);
     const [loadingDocuments, setLoadingDocuments] = useState(false);
@@ -36,20 +45,42 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
     const [editedLastName, setEditedLastName] = useState("");
     const [editedMobile, setEditedMobile] = useState("");
     const [savingDetails, setSavingDetails] = useState(false);
+
+    const [org, setOrg] = useState(null);
+    const [companyName, setCompanyName] = useState("");
+    const [editingCompany, setEditingCompany] = useState(false);
+    const [savingCompanyName, setSavingCompanyName] = useState(false);
+
+    const isSystemAdmin = role === "SYSTEM_ADMIN";
+    const isCompanyAdmin = role === "ADMIN";
+
     const location = useLocation();
     const navigate = useNavigate();
 
     useEffect(() => {
-    const params = new URLSearchParams(location.search);
-
-    if (params.get("openIdCard") === "true" && profile) {
-        setShowIdCard(true);
-        navigate(location.pathname, { replace: true });
-    }
+        const params = new URLSearchParams(location.search);
+        if (params.get("openIdCard") === "true" && profile) {
+            setShowIdCard(true);
+            navigate(location.pathname, { replace: true });
+        }
     }, [location.search, location.pathname, navigate, profile]);
 
+    // Load company info for admin + employee
     useEffect(() => {
-        if (!profile?.id) return;
+        if (isSystemAdmin) return;
+        getMyOrganization()
+            .then(({ data }) => {
+                setOrg(data);
+                setCompanyName(data?.name || "");
+            })
+            .catch(() => {
+                // Ignore — company section just won't render
+            });
+    }, [isSystemAdmin]);
+
+    // Load documents for admin + employee (system admin has none)
+    useEffect(() => {
+        if (isSystemAdmin || !profile?.id) return;
         const loadDocuments = async () => {
             setLoadingDocuments(true);
             try {
@@ -59,7 +90,7 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                     try {
                         const response = await getEmployeeDocumentViewUrl(profile.id, documentType);
                         if (response.data) loadedDocuments.push({ type: documentType, url: response.data });
-                    } catch (error) {}
+                    } catch { /* ignore individual failures */ }
                 }
                 setDocuments(loadedDocuments);
             } catch (error) {
@@ -69,7 +100,7 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
             }
         };
         loadDocuments();
-    }, [role, profile?.id]);
+    }, [role, profile?.id, isSystemAdmin]);
 
     useEffect(() => {
         if (!profile?.id) return;
@@ -104,9 +135,10 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
     }
 
     const fullName = `${profile.firstName || ""} ${profile.lastName || ""}`.trim();
+    const canEditProfile = !isSystemAdmin;   // system admin is read-only
 
     const handleEdit = () => {
-        if (!profile) return;
+        if (!profile || !canEditProfile) return;
         setEditedFirstName(profile.firstName || "");
         setEditedLastName(profile.lastName || "");
         setEditedMobile(profile.mobile || "");
@@ -121,6 +153,7 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
     };
 
     const handleProfilePhotoSelect = () => {
+        if (!canEditProfile) return;
         if (updatingProfilePhoto || savingDetails || !profilePhotoInputRef.current) return;
         profilePhotoInputRef.current.click();
     };
@@ -149,7 +182,7 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
     };
 
     const handleSaveChanges = async () => {
-        if (!profile) return;
+        if (!profile || !canEditProfile) return;
 
         const firstName = editedFirstName.trim();
         const lastName = editedLastName.trim();
@@ -212,12 +245,10 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
 
             setSelectedPhoto(null);
             setPreviewPhotoUrl(null);
-
             setIsEditingDetails(false);
             setEditedFirstName("");
             setEditedLastName("");
             setEditedMobile("");
-
             window.alert("Profile changes saved successfully.");
         } catch (error) {
             console.error("Profile save error:", error);
@@ -225,6 +256,47 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
         } finally {
             setSavingDetails(false);
             setUpdatingProfilePhoto(false);
+        }
+    };
+
+    // ---- Company handlers (admin only) ----
+    const startEditingCompany = () => {
+        if (!isCompanyAdmin) return;
+        setCompanyName(org?.name || "");
+        setEditingCompany(true);
+    };
+
+    const cancelEditingCompany = () => {
+        setCompanyName(org?.name || "");
+        setEditingCompany(false);
+    };
+
+    const handleSaveCompanyName = async (e) => {
+        e.preventDefault();
+        if (!isCompanyAdmin) return;
+
+        const trimmed = companyName.trim();
+        if (!trimmed) {
+            showNotification("Company name is required.", "error");
+            return;
+        }
+        if (trimmed === (org?.name || "")) {
+            setEditingCompany(false);
+            return;
+        }
+
+        setSavingCompanyName(true);
+        try {
+            const { data } = await renameMyOrganization(trimmed);
+            setOrg(data);
+            setCompanyName(data.name);
+            localStorage.setItem("orgName", data.name);
+            setEditingCompany(false);
+            showNotification("Company name updated.", "success");
+        } catch (err) {
+            showNotification(getErrorMessage(err, "Could not update the company name."), "error");
+        } finally {
+            setSavingCompanyName(false);
         }
     };
 
@@ -240,70 +312,27 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
         }
         setDownloadingIdCard(true);
         try {
-            const captureOptions = {
-                scale: 3,
-                useCORS: true,
-                backgroundColor: "#ffffff",
-                logging: false,
-            };
+            const captureOptions = { scale: 3, useCORS: true, backgroundColor: "#ffffff", logging: false };
+            const frontCanvas = await html2canvas(frontElement, captureOptions);
+            const backCanvas = await html2canvas(backElement, captureOptions);
 
-            const frontCanvas = await html2canvas(
-                frontElement,
-                captureOptions
-            );
-
-            const backCanvas = await html2canvas(
-                backElement,
-                captureOptions
-            );
-
-            const frontImage = frontCanvas.toDataURL("image/png");
-            const backImage = backCanvas.toDataURL("image/png");
-
-            const pdf = new jsPDF({
-                orientation: "portrait",
-                unit: "mm",
-                format: "a4",
-            });
-
+            const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
             const pageWidth = pdf.internal.pageSize.getWidth();
             const pageHeight = pdf.internal.pageSize.getHeight();
-
             const cardWidth = 85;
             const cardHeight = 130;
-
             const x = (pageWidth - cardWidth) / 2;
             const y = (pageHeight - cardHeight) / 2;
 
-            // FRONT SIDE
-            pdf.addImage(
-                frontImage,
-                "PNG",
-                x,
-                y,
-                cardWidth,
-                cardHeight
-            );
-
-            // BACK SIDE
+            pdf.addImage(frontCanvas.toDataURL("image/png"), "PNG", x, y, cardWidth, cardHeight);
             pdf.addPage();
+            pdf.addImage(backCanvas.toDataURL("image/png"), "PNG", x, y, cardWidth, cardHeight);
 
-            pdf.addImage(
-                backImage,
-                "PNG",
-                x,
-                y,
-                cardWidth,
-                cardHeight
-            );
-
-            const employeeId = employee.empId || employee.id || "EMPLOYEE";
-
+            const employeeId = profile.empId || profile.id || "EMPLOYEE";
             const orgName = (localStorage.getItem("orgName") || "HR-STACK").replace(/\s+/g, "-");
-            const role = localStorage.getItem("role") || "";
-            const brand = role === "SYSTEM_ADMIN" ? "HR-STACK" : orgName;
+            const roleLs = localStorage.getItem("role") || "";
+            const brand = roleLs === "SYSTEM_ADMIN" ? "HR-STACK" : orgName;
             pdf.save(`${brand}-ID-CARD-${employeeId}.pdf`);
-
         } catch (error) {
             console.error("ID card download error:", error);
             window.alert("Unable to download ID card.");
@@ -317,8 +346,6 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
         if (type === "ADDRESS_PROOF") return "Address Proof";
         return "Document";
     };
-
-
 
     const profilePhotoViewer = showProfilePhoto && (previewPhotoUrl || savedProfilePhotoUrl)
         ? createPortal(
@@ -341,10 +368,7 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                 <h2>My Profile</h2>
 
                 {showIdCard && (
-                    <div
-                        className="id-card-overlay"
-                        onClick={() => setShowIdCard(false)}
-                    >
+                    <div className="id-card-overlay" onClick={() => setShowIdCard(false)}>
                         <div onClick={(event) => event.stopPropagation()} className="id-card-panel">
                             <button
                                 type="button"
@@ -353,10 +377,7 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                                 title="Close"
                                 aria-label="Close ID Card"
                             >×</button>
-                            <EmployeeIdCard
-                                ref={idCardRef}
-                                employee={profile}
-                            />
+                            <EmployeeIdCard ref={idCardRef} employee={profile} />
                             <button
                                 type="button"
                                 onClick={handleDownloadIdCard}
@@ -369,6 +390,7 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                     </div>
                 )}
 
+                {/* ---------- Header ---------- */}
                 <div className="profile-header">
                     <div className="profile-photo-container">
                         <div className="profile-photo-wrapper">
@@ -396,12 +418,12 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                                 </div>
                             ) : (
                                 <div
-                                    className="profile-photo-placeholder profile-photo-upload-clickable"
-                                    onClick={handleProfilePhotoSelect}
-                                    title="Upload Profile Photo"
-                                    role="button"
-                                    tabIndex={0}
-                                    onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); handleProfilePhotoSelect(); } }}
+                                    className={`profile-photo-placeholder ${canEditProfile ? "profile-photo-upload-clickable" : ""}`}
+                                    onClick={canEditProfile ? handleProfilePhotoSelect : undefined}
+                                    title={canEditProfile ? "Upload Profile Photo" : "No photo"}
+                                    role={canEditProfile ? "button" : undefined}
+                                    tabIndex={canEditProfile ? 0 : undefined}
+                                    onKeyDown={canEditProfile ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); handleProfilePhotoSelect(); } } : undefined}
                                 >
                                     {fullName.charAt(0).toUpperCase() || "U"}
                                 </div>
@@ -417,7 +439,9 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                                 ><FiEye size={16} /></button>
                             )}
 
-                            <input ref={profilePhotoInputRef} type="file" accept="image/jpeg,image/png" onChange={handleProfilePhotoChange} hidden />
+                            {canEditProfile && (
+                                <input ref={profilePhotoInputRef} type="file" accept="image/jpeg,image/png" onChange={handleProfilePhotoChange} hidden />
+                            )}
                         </div>
                     </div>
 
@@ -427,23 +451,24 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                     </div>
 
                     <div>
-                        <button
-                            type="button"
-                            onClick={() => setShowIdCard(true)}
-                            className="view-id-card-btn"
-                        >View ID Card</button>
+                        <button type="button" onClick={() => setShowIdCard(true)} className="view-id-card-btn">
+                            View ID Card
+                        </button>
                     </div>
                 </div>
 
+                {/* ---------- Employee Details ---------- */}
                 <div className="profile-section">
                     <div className="profile-section-header">
                         <h3>Employee Details</h3>
-                        {!isEditingDetails ? (
-                            <button type="button" className="profile-edit-btn" onClick={handleEdit} title="Edit Employee Details" aria-label="Edit Employee Details">
-                                <FiEdit2 size={16} />
-                            </button>
-                        ) : (
-                            <button type="button" className="profile-cancel-btn" onClick={handleCancelEdit} disabled={savingDetails}>Cancel</button>
+                        {canEditProfile && (
+                            !isEditingDetails ? (
+                                <button type="button" className="profile-edit-btn" onClick={handleEdit} title="Edit Employee Details" aria-label="Edit Employee Details">
+                                    <FiEdit2 size={16} />
+                                </button>
+                            ) : (
+                                <button type="button" className="profile-cancel-btn" onClick={handleCancelEdit} disabled={savingDetails}>Cancel</button>
+                            )
                         )}
                     </div>
 
@@ -455,7 +480,7 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
 
                         <div className="profile-field">
                             <span>Name</span>
-                            {isEditingDetails ? (
+                            {isEditingDetails && canEditProfile ? (
                                 <div className="profile-name-inputs">
                                     <input type="text" value={editedFirstName} onChange={(event) => setEditedFirstName(event.target.value)} placeholder="First Name" required />
                                     <input type="text" value={editedLastName} onChange={(event) => setEditedLastName(event.target.value)} placeholder="Last Name" required />
@@ -472,7 +497,7 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
 
                         <div className="profile-field">
                             <span>Mobile</span>
-                            {isEditingDetails ? (
+                            {isEditingDetails && canEditProfile ? (
                                 <input type="text" value={editedMobile} onChange={(event) => setEditedMobile(event.target.value)} placeholder="Mobile Number" maxLength="10" required />
                             ) : (
                                 <strong>{formatPhoneNumber(profile.mobile) || "-"}</strong>
@@ -491,41 +516,108 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                     </div>
                 </div>
 
-                <div className="profile-save-row">
-                    <button type="button" className="profile-save-btn" onClick={handleSaveChanges} disabled={savingDetails || updatingProfilePhoto}>
-                        {savingDetails || updatingProfilePhoto ? "Saving..." : "Save Changes"}
-                    </button>
-                </div>
+                {/* ---------- Save Changes (hidden for system admin) ---------- */}
+                {canEditProfile && (
+                    <div className="profile-save-row">
+                        <button type="button" className="profile-save-btn" onClick={handleSaveChanges} disabled={savingDetails || updatingProfilePhoto}>
+                            {savingDetails || updatingProfilePhoto ? "Saving..." : "Save Changes"}
+                        </button>
+                    </div>
+                )}
 
-                <div className="profile-section uploaded-documents-section">
-                    <h3>Uploaded Documents</h3>
-
-                    {documents.length > 0 ? (
-                        <div className="uploaded-documents-list">
-                            {documents.map((document) => (
-                                <div className="uploaded-document-wrapper" key={document.type}>
-                                    <div className="uploaded-document-card">
-                                        <div className="document-icon">📄</div>
-                                        <div className="uploaded-document-info">
-                                            <span>Uploaded Document</span>
-                                            <strong>{getDocumentName(document.type)}</strong>
-                                        </div>
-                                    </div>
-
-                                    <div className="document-inline-viewer" style={{ marginTop: "15px" }}>
-                                        <div className="document-inline-content">
-                                            <PdfViewer url={document.url} />
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
+                {/* ---------- Company (admin + employee) ---------- */}
+                {!isSystemAdmin && org && (
+                    <div className="profile-section">
+                        <div className="profile-section-header">
+                            <h3>Company</h3>
+                            {isCompanyAdmin && !editingCompany && (
+                                <button
+                                    type="button"
+                                    className="profile-edit-btn"
+                                    onClick={startEditingCompany}
+                                    title="Edit company name"
+                                    aria-label="Edit company name"
+                                >
+                                    <FiEdit2 size={16} />
+                                </button>
+                            )}
                         </div>
-                    ) : !loadingDocuments ? (
-                        <p>No documents uploaded.</p>
-                    ) : null}
-                </div>
 
-                {loadingDocuments && (
+                        {editingCompany ? (
+                            <form className="company-form" onSubmit={handleSaveCompanyName}>
+                                <div className="company-form-field">
+                                    <label className="company-form-label" htmlFor="company-name-input">Company name</label>
+                                    <input
+                                        id="company-name-input"
+                                        type="text"
+                                        className="company-form-input"
+                                        value={companyName}
+                                        onChange={(e) => setCompanyName(e.target.value)}
+                                        maxLength={200}
+                                        required
+                                        autoFocus
+                                    />
+                                </div>
+                                <div className="company-form-actions">
+                                    <button type="button" className="company-btn company-btn-ghost" onClick={cancelEditingCompany} disabled={savingCompanyName}>
+                                        Cancel
+                                    </button>
+                                    <button type="submit" className="company-btn company-btn-primary" disabled={savingCompanyName || companyName.trim() === (org.name || "")}>
+                                        {savingCompanyName ? "Saving…" : "Save changes"}
+                                    </button>
+                                </div>
+                            </form>
+                        ) : (
+                            <div className="profile-details-grid">
+                                <div className="profile-field">
+                                    <span>Company name</span>
+                                    <strong>{org.name || "-"}</strong>
+                                </div>
+                                <div className="profile-field">
+                                    <span>Company code</span>
+                                    <strong>{org.orgCode || "-"}</strong>
+                                </div>
+                                <div className="profile-field">
+                                    <span>Status</span>
+                                    <strong>{org.status || "-"}</strong>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* ---------- Uploaded Documents (not for system admin) ---------- */}
+                {!isSystemAdmin && (
+                    <div className="profile-section uploaded-documents-section">
+                        <h3>Uploaded Documents</h3>
+
+                        {documents.length > 0 ? (
+                            <div className="uploaded-documents-list">
+                                {documents.map((document) => (
+                                    <div className="uploaded-document-wrapper" key={document.type}>
+                                        <div className="uploaded-document-card">
+                                            <div className="document-icon">📄</div>
+                                            <div className="uploaded-document-info">
+                                                <span>Uploaded Document</span>
+                                                <strong>{getDocumentName(document.type)}</strong>
+                                            </div>
+                                        </div>
+
+                                        <div className="document-inline-viewer" style={{ marginTop: "15px" }}>
+                                            <div className="document-inline-content">
+                                                <PdfViewer url={document.url} />
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : !loadingDocuments ? (
+                            <p>No documents uploaded.</p>
+                        ) : null}
+                    </div>
+                )}
+
+                {loadingDocuments && !isSystemAdmin && (
                     <div className="profile-section">
                         <Loader />
                     </div>
