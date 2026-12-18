@@ -57,7 +57,8 @@ const AUDIT_LABEL = {
     DOC_REJECTED: "Document rejected",
     DOC_VIEWED: "Document viewed",
     CODE_REGENERATED: "Code regenerated",
-    ADMIN_INVITED: "Admin invited"
+    ORG_RENAMED: "Company renamed",
+    ADMIN_INVITED: "Admin invited",
 };
 
 const formatDateTime = (millis) => (millis ? new Date(millis).toLocaleString() : "-");
