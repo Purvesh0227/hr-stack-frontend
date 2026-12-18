@@ -419,7 +419,7 @@ function OrganizationDetailPage() {
                                             <td>
                                                 <div className="sa-doc-actions">
                                                     {doc && (
-                                                        <button type="button" className="secondary-btn" onClick={() => handleView(key)}>
+                                                        <button type="button" className="sa-btn sa-btn-ghost" onClick={() => handleView(key)}>
                                                             View
                                                         </button>
                                                     )}
@@ -461,7 +461,7 @@ function OrganizationDetailPage() {
                                                     />
                                                     <button
                                                         type="button"
-                                                        className="secondary-btn"
+                                                        className="sa-btn sa-btn-primary"
                                                         disabled={!!busy}
                                                         onClick={() => handleUpload(key)}
                                                     >
