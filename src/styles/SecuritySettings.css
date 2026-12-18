@@ -427,6 +427,13 @@
     }
 }
 
+.two-factor-settings__toggle--locked {
+    cursor: not-allowed;
+}
+.two-factor-settings__toggle--locked input {
+    opacity: 0.65;
+}
+
 
 /* Company details */
 .company-edit-btn {
@@ -555,4 +562,13 @@
     .company-btn {
         width: 100%;
     }
+}
+
+/* Company section header — align pencil exactly like Employee Details */
+.profile-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
 }
