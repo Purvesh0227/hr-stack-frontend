@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
+import ChatWidget from "../components/ChatWidget";
 import {
     getAllEmployees,
     getAdminProfile,
@@ -615,6 +616,7 @@ function Dashboard() {
             </div>
 
             <Footer />
+            <ChatWidget />
         </>
     );
 }

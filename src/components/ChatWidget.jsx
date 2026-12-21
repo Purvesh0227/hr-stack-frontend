@@ -1,0 +1,325 @@
+import { useEffect, useRef, useState } from "react";
+import { askChatbot } from "../services/api";
+import "../styles/chatwidget.css";
+
+/* ============================================================
+   Animated robot FAB icon (self-contained: SVG + injected CSS)
+   ============================================================ */
+const botCss = `
+.chat-fab:has(.hr-bot) { width:72px; height:72px; padding:0; border:0; background:transparent; box-shadow:none; overflow:visible; }
+.hr-bot { overflow:visible; filter:drop-shadow(0 8px 14px rgba(76,29,149,.45)); transition:transform .25s cubic-bezier(.3,1.8,.5,1); }
+.hr-bot * { transform-box:fill-box; transform-origin:center; }
+.hr-ring { animation:hr-spin 4s linear infinite; }
+.hr-float { animation:hr-float 3s ease-in-out infinite; }
+.hr-antenna { transform-origin:bottom; animation:hr-wiggle 3s ease-in-out infinite; }
+.hr-eye { animation:hr-blink 4s infinite; }
+.hr-happy, .hr-hello { opacity:0; transition:opacity .15s; }
+.hr-hello { transform:translateX(8px); transition:.25s; }
+.chat-fab:hover .hr-bot, .chat-fab:focus-visible .hr-bot { transform:scale(1.12) rotate(-6deg); }
+.chat-fab:hover .hr-happy, .chat-fab:focus-visible .hr-happy,
+.chat-fab:hover .hr-hello, .chat-fab:focus-visible .hr-hello { opacity:1; transform:none; }
+.chat-fab:hover .hr-open, .chat-fab:focus-visible .hr-open { opacity:0; }
+.chat-fab:active .hr-bot { transform:scale(.9); }
+@keyframes hr-spin { to { transform:rotate(360deg); } }
+@keyframes hr-float { 50% { transform:translateY(-2.5px); } }
+@keyframes hr-wiggle { 0%,70%,100% { transform:rotate(0); } 76% { transform:rotate(18deg); } 84% { transform:rotate(-14deg); } 92% { transform:rotate(7deg); } }
+@keyframes hr-blink { 0%,92%,100% { transform:scaleY(1); } 95% { transform:scaleY(.1); } }
+@media (prefers-reduced-motion:reduce) { .hr-bot, .hr-bot * { animation:none !important; transition:none !important; } }
+`;
+
+function ChatIcon() {
+    const svgRef = useRef(null);
+    const pupilsRef = useRef(null);
+
+    // Eyes follow the cursor
+    useEffect(() => {
+        const look = (e) => {
+            if (!svgRef.current || !pupilsRef.current) return;
+            const box = svgRef.current.getBoundingClientRect();
+            const dx = e.clientX - (box.left + box.width / 2);
+            const dy = e.clientY - (box.top + box.height / 2);
+            const dist = Math.hypot(dx, dy) || 1;
+            const reach = Math.min(dist / 60, 1) * 2.5;
+            pupilsRef.current.setAttribute(
+                "transform",
+                `translate(${(dx / dist) * reach} ${(dy / dist) * reach})`
+            );
+        };
+        window.addEventListener("pointermove", look);
+        return () => window.removeEventListener("pointermove", look);
+    }, []);
+
+    return (
+        <>
+            <style>{botCss}</style>
+            <svg ref={svgRef} className="hr-bot" viewBox="0 0 80 80" width="72" height="72" aria-hidden="true">
+                <defs>
+                    <linearGradient id="hrShell" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stopColor="#22d3ee" />
+                        <stop offset=".5" stopColor="#6366f1" />
+                        <stop offset="1" stopColor="#d946ef" />
+                    </linearGradient>
+                </defs>
+
+                {/* spinning energy ring */}
+                <circle className="hr-ring" cx="40" cy="40" r="38" fill="none" stroke="url(#hrShell)"
+                        strokeWidth="3" strokeLinecap="round" strokeDasharray="70 49" />
+                <circle cx="40" cy="40" r="33" fill="url(#hrShell)" />
+
+                <g className="hr-float">
+                    <g className="hr-antenna">
+                        <path d="M40 25V15" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+                        <circle cx="40" cy="13" r="4" fill="#fde047" />
+                    </g>
+
+                    {/* ears, head, visor */}
+                    <rect x="12" y="36" width="8" height="16" rx="4" fill="#e0e7ff" />
+                    <rect x="60" y="36" width="8" height="16" rx="4" fill="#e0e7ff" />
+                    <rect x="17" y="24" width="46" height="40" rx="18" fill="#fff" />
+                    <rect x="22" y="31" width="36" height="26" rx="12" fill="#1e1b4b" />
+
+                    <g className="hr-open">
+                        <g ref={pupilsRef}>
+                            <rect className="hr-eye" x="29" y="37" width="7" height="10" rx="3.5" fill="#67e8f9" />
+                            <rect className="hr-eye" x="44" y="37" width="7" height="10" rx="3.5" fill="#67e8f9" />
+                        </g>
+                        <path d="M36 51q4 3 8 0" fill="none" stroke="#67e8f9" strokeWidth="2" strokeLinecap="round" />
+                    </g>
+
+                    {/* happy face on hover */}
+                    <g className="hr-happy" fill="none" stroke="#67e8f9" strokeWidth="3" strokeLinecap="round">
+                        <path d="M28 43q4.5-7 9 0M43 43q4.5-7 9 0" />
+                        <path d="M34 49q6 7 12 0" />
+                    </g>
+                </g>
+
+                {/* speech bubble on hover */}
+                <g className="hr-hello">
+                    <path d="M-30 20h26a10 10 0 0 1 10 10 10 10 0 0 1-10 10h-26a10 10 0 0 1 0-20z" fill="#1e1b4b" />
+                    <text x="-17" y="34.5" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">Hi! 👋</text>
+                </g>
+            </svg>
+        </>
+    );
+}
+
+/* ---- Header icon: chat bubble with three dots ---- */
+function HeaderIcon() {
+    return (
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+             stroke="currentColor" strokeWidth="2"
+             strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            <line x1="8" y1="10" x2="8" y2="10" />
+            <line x1="12" y1="10" x2="12" y2="10" />
+            <line x1="16" y1="10" x2="16" y2="10" />
+        </svg>
+    );
+}
+
+function CloseIcon() {
+    return (
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+             stroke="currentColor" strokeWidth="2"
+             strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+    );
+}
+
+function SendIcon() {
+    return (
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+             stroke="currentColor" strokeWidth="2"
+             strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <line x1="22" y1="2" x2="11" y2="13" />
+            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+        </svg>
+    );
+}
+
+const MAX_HISTORY = 10;
+const MAX_QUESTION_LENGTH = 1000;
+
+const getOrgName = () => {
+    try {
+        return (localStorage.getItem("orgName") || "").trim();
+    } catch {
+        return "";
+    }
+};
+
+const buildGreeting = () => {
+    const orgName = getOrgName();
+    return orgName
+        ? `Hi! I'm the HRStack Assistant for ${orgName}. Ask me about attendance, salary, invitations, or other HRStack features.`
+        : "Hi! I'm the HRStack Assistant. Ask me about attendance, salary, invitations, or other HRStack features.";
+};
+
+const getErrorMessage = (error, fallback) => {
+    const data = error?.response?.data;
+    return (
+        data?.error ||
+        data?.message ||
+        (typeof data === "string" ? data : null) ||
+        fallback
+    );
+};
+
+function ChatWidget() {
+    const [open, setOpen] = useState(false);
+    const [messages, setMessages] = useState([
+        { role: "model", content: buildGreeting() }
+    ]);
+    const [input, setInput] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+
+    const listRef = useRef(null);
+    const inputRef = useRef(null);
+
+    // Auto-scroll to newest message
+    useEffect(() => {
+        if (listRef.current) {
+            listRef.current.scrollTop = listRef.current.scrollHeight;
+        }
+    }, [messages, open, loading]);
+
+    // Focus input when the panel opens
+    useEffect(() => {
+        if (open && inputRef.current) {
+            inputRef.current.focus();
+        }
+    }, [open]);
+
+    const send = async () => {
+        const question = input.trim();
+        if (!question || loading) return;
+
+        setError("");
+        setInput("");
+
+        // Build history from existing messages (exclude the greeting and the new question)
+        const history = messages
+            .slice(1)
+            .slice(-MAX_HISTORY)
+            .map((m) => ({ role: m.role, content: m.content }));
+
+        // Optimistically add the user's message
+        setMessages((prev) => [...prev, { role: "user", content: question }]);
+        setLoading(true);
+
+        try {
+            const { data } = await askChatbot(question, history);
+
+            setMessages((prev) => [
+                ...prev,
+                { role: "model", content: data.answer, relevant: data.relevant }
+            ]);
+        } catch (err) {
+            console.error("Chatbot error:", err);
+            setError(getErrorMessage(err, "Unable to reach the assistant. Please try again."));
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const onKeyDown = (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            send();
+        }
+    };
+
+    // Hide entirely if not logged in (mirrors the API interceptor's token check)
+    const token = localStorage.getItem("token");
+    if (!token) return null;
+
+    return (
+        <div className="chat-widget">
+            {open && (
+                <section className="chat-panel" role="dialog" aria-label="HRStack assistant">
+                    <header className="chat-panel-header">
+                        <div className="chat-panel-title">
+                            <span className="chat-panel-title-icon"><HeaderIcon /></span>
+                            <div>
+                                <strong>HRStack Assistant</strong>
+                                <span className="chat-panel-subtitle">Ask about HRStack features</span>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            className="chat-icon-btn"
+                            onClick={() => setOpen(false)}
+                            aria-label="Close chat"
+                        >
+                            <CloseIcon />
+                        </button>
+                    </header>
+
+                    <div className="chat-messages" ref={listRef}>
+                        {messages.map((m, i) => (
+                            <div
+                                key={i}
+                                className={`chat-bubble chat-bubble-${m.role === "user" ? "user" : "bot"}`}
+                            >
+                                {m.content}
+                            </div>
+                        ))}
+
+                        {loading && (
+                            <div className="chat-bubble chat-bubble-bot chat-typing" aria-live="polite">
+                                <span></span><span></span><span></span>
+                            </div>
+                        )}
+
+                        {error && (
+                            <div className="chat-error" role="alert">
+                                {error}
+                            </div>
+                        )}
+                    </div>
+
+                    <form
+                        className="chat-input-row"
+                        onSubmit={(e) => { e.preventDefault(); send(); }}
+                    >
+                        <input
+                            ref={inputRef}
+                            type="text"
+                            className="chat-input"
+                            placeholder="Ask a question about HRStack..."
+                            value={input}
+                            maxLength={MAX_QUESTION_LENGTH}
+                            onChange={(e) => setInput(e.target.value)}
+                            onKeyDown={onKeyDown}
+                            disabled={loading}
+                            aria-label="Chat question"
+                        />
+                        <button
+                            type="submit"
+                            className="chat-send-btn"
+                            disabled={loading || !input.trim()}
+                            aria-label="Send question"
+                        >
+                            <SendIcon />
+                        </button>
+                    </form>
+                </section>
+            )}
+
+            <button
+                type="button"
+                className="chat-fab"
+                onClick={() => setOpen((v) => !v)}
+                aria-label={open ? "Close assistant" : "Open assistant"}
+                aria-expanded={open}
+            >
+                {open ? <CloseIcon /> : <ChatIcon />}
+            </button>
+        </div>
+    );
+}
+
+export default ChatWidget;
