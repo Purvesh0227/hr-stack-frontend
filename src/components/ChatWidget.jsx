@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { askChatbot } from "../services/api";
 import "../styles/chatwidget.css";
 
-/* ============================================================
-   Animated robot FAB icon (self-contained: SVG + injected CSS)
-   ============================================================ */
 const botCss = `
 .chat-fab:has(.hr-bot) { width:72px; height:72px; padding:0; border:0; background:transparent; box-shadow:none; overflow:visible; }
 .hr-bot { overflow:visible; filter:drop-shadow(0 8px 14px rgba(76,29,149,.45)); transition:transform .25s cubic-bezier(.3,1.8,.5,1); }
@@ -168,6 +166,7 @@ const getErrorMessage = (error, fallback) => {
 };
 
 function ChatWidget() {
+    const location = useLocation();
     const [open, setOpen] = useState(false);
     const [messages, setMessages] = useState([
         { role: "model", content: buildGreeting() }
@@ -211,7 +210,11 @@ function ChatWidget() {
         setLoading(true);
 
         try {
-            const { data } = await askChatbot(question, history);
+            const { data } = await askChatbot(
+                question,
+                history,
+                location.pathname
+            );
 
             setMessages((prev) => [
                 ...prev,
