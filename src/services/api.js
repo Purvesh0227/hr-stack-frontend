@@ -479,5 +479,9 @@ export const cancelAdminInvite = (id) => API.delete(`/invitation/admin/${id}`);
 // ---------------- Chatbot ----------------
 export const askChatbot = (question, history = [], currentPage = "") =>
     API.post("/chatbot/ask", { question, history, currentPage });
+
+export const getChatbotCredits = () =>
+    API.get("/chatbot/credits");
+
 export default API;
 

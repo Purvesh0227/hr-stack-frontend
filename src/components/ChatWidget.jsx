@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { askChatbot } from "../services/api";
+import { askChatbot, getChatbotCredits } from "../services/api";
 import "../styles/chatwidget.css";
 
 /* ============================================================
@@ -133,7 +133,6 @@ const MD_LINK_RE = /\[([^\]]+)\]\(\s*(\/[^)\s]+)\s*\)/g;
 
 function normalizePath(rawPath) {
     let path = rawPath;
-    // If Gemini ever outputs an absolute URL, keep only the path
     if (/^https?:\/\//i.test(path)) {
         try {
             path = new URL(path).pathname;
@@ -212,6 +211,30 @@ const getErrorMessage = (error, fallback) => {
     );
 };
 
+/** Format seconds as mm:ss (or h:mm:ss when >= 1 hour) */
+const formatCountdown = (totalSeconds) => {
+    if (totalSeconds <= 0) return "00:00";
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    const mm = String(m).padStart(2, "0");
+    const ss = String(s).padStart(2, "0");
+    return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+};
+
+/** Format an epoch-millis timestamp as a local time string, e.g. "3:45 PM" */
+const formatResetTime = (resetsAt) => {
+    if (!resetsAt) return "";
+    try {
+        return new Date(resetsAt).toLocaleTimeString([], {
+            hour: "numeric",
+            minute: "2-digit"
+        });
+    } catch {
+        return "";
+    }
+};
+
 function ChatWidget() {
     const location = useLocation();
     const navigate = useNavigate();
@@ -223,9 +246,57 @@ function ChatWidget() {
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [credits, setCredits] = useState(null);
+    const [resetsAt, setResetsAt] = useState(0);
+    const [secondsLeft, setSecondsLeft] = useState(0);
+    const [maxCredits, setMaxCredits] = useState(5);
 
     const listRef = useRef(null);
     const inputRef = useRef(null);
+
+    // Fetch the true credit count on mount — survives refresh because it's server-side
+    useEffect(() => {
+        let active = true;
+        getChatbotCredits()
+            .then(({ data }) => {
+                if (!active) return;
+                if (typeof data?.remainingCredits === "number") setCredits(data.remainingCredits);
+                if (typeof data?.resetsAt === "number") setResetsAt(data.resetsAt);
+                if (typeof data?.maxCredits === "number") setMaxCredits(data.maxCredits);
+            })
+            .catch(() => {
+                // first /ask response will set credits
+            });
+        return () => { active = false; };
+    }, []);
+
+    // Live countdown while credits are exhausted (and resetsAt is in the future)
+    useEffect(() => {
+        if (credits !== 0 || !resetsAt) {
+            setSecondsLeft(0);
+            return;
+        }
+
+        const tick = () => {
+            const remaining = Math.max(0, Math.round((resetsAt - Date.now()) / 1000));
+            setSecondsLeft(remaining);
+
+            if (remaining === 0) {
+                // Window expired — re-fetch credits from the backend
+                getChatbotCredits()
+                    .then(({ data }) => {
+                        if (typeof data?.remainingCredits === "number") setCredits(data.remainingCredits);
+                        if (typeof data?.resetsAt === "number") setResetsAt(data.resetsAt);
+                    })
+                    .catch(() => {});
+                setError("");
+            }
+        };
+
+        tick();
+        const id = setInterval(tick, 1000);
+        return () => clearInterval(id);
+    }, [credits, resetsAt]);
 
     useEffect(() => {
         if (listRef.current) {
@@ -244,9 +315,11 @@ function ChatWidget() {
         navigate(path);
     };
 
+    const creditsExhausted = credits === 0;
+
     const send = async () => {
         const question = input.trim();
-        if (!question || loading) return;
+        if (!question || loading || creditsExhausted) return;
 
         setError("");
         setInput("");
@@ -266,12 +339,25 @@ function ChatWidget() {
                 location.pathname
             );
 
+            if (typeof data?.remainingCredits === "number") setCredits(data.remainingCredits);
+            if (typeof data?.resetsAt === "number") setResetsAt(data.resetsAt);
+
             setMessages((prev) => [
                 ...prev,
                 { role: "model", content: data.answer, relevant: data.relevant }
             ]);
         } catch (err) {
             console.error("Chatbot error:", err);
+            const status = err?.response?.status;
+            if (status === 400) {
+                // Credits exhausted — refresh count + reset time from backend
+                setCredits(0);
+                getChatbotCredits()
+                    .then(({ data }) => {
+                        if (typeof data?.resetsAt === "number") setResetsAt(data.resetsAt);
+                    })
+                    .catch(() => {});
+            }
             setError(getErrorMessage(err, "Unable to reach the assistant. Please try again."));
         } finally {
             setLoading(false);
@@ -288,6 +374,17 @@ function ChatWidget() {
     const token = localStorage.getItem("token");
     if (!token) return null;
 
+    const countdown = formatCountdown(secondsLeft);
+    const resetTimeLabel = formatResetTime(resetsAt);
+
+    const placeholder = creditsExhausted
+        ? `No credits left — resets in ${countdown}`
+        : "Ask a question about HRStack...";
+
+    const creditsTooltip = creditsExhausted && resetTimeLabel
+        ? `${maxCredits} messages per hour. Resets at ${resetTimeLabel}.`
+        : `${maxCredits} messages per hour.`;
+
     return (
         <div className="chat-widget">
             {open && (
@@ -300,14 +397,26 @@ function ChatWidget() {
                                 <span className="chat-panel-subtitle">Ask about HRStack features</span>
                             </div>
                         </div>
-                        <button
-                            type="button"
-                            className="chat-icon-btn"
-                            onClick={() => setOpen(false)}
-                            aria-label="Close chat"
-                        >
-                            <CloseIcon />
-                        </button>
+                        <div className="chat-panel-header-right">
+                            {credits !== null && (
+                                <span
+                                    className={`chat-credits ${credits === 0 ? "chat-credits-empty" : ""}`}
+                                    title={creditsTooltip}
+                                >
+                                    {credits === 0
+                                        ? `0 credits · ${countdown}`
+                                        : `${credits} ${credits === 1 ? "credit" : "credits"}`}
+                                </span>
+                            )}
+                            <button
+                                type="button"
+                                className="chat-icon-btn"
+                                onClick={() => setOpen(false)}
+                                aria-label="Close chat"
+                            >
+                                <CloseIcon />
+                            </button>
+                        </div>
                     </header>
 
                     <div className="chat-messages" ref={listRef}>
@@ -343,18 +452,18 @@ function ChatWidget() {
                             ref={inputRef}
                             type="text"
                             className="chat-input"
-                            placeholder="Ask a question about HRStack..."
+                            placeholder={placeholder}
                             value={input}
                             maxLength={MAX_QUESTION_LENGTH}
                             onChange={(e) => setInput(e.target.value)}
                             onKeyDown={onKeyDown}
-                            disabled={loading}
+                            disabled={loading || creditsExhausted}
                             aria-label="Chat question"
                         />
                         <button
                             type="submit"
                             className="chat-send-btn"
-                            disabled={loading || !input.trim()}
+                            disabled={loading || !input.trim() || creditsExhausted}
                             aria-label="Send question"
                         >
                             <SendIcon />
