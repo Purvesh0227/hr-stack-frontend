@@ -184,7 +184,7 @@ function Support() {
                 <div style={{ width: "100%", maxWidth: "1100px", display: "flex", flexDirection: "column", marginTop: "20px" }}>
                     
                     {/* TOP BAR */}
-                    <div style={{ marginBottom: "40px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ marginBottom: "40px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
                         <button 
                             onClick={handleExit} 
                             style={{ 
@@ -198,6 +198,23 @@ function Support() {
                             onMouseOut={(e) => e.currentTarget.style.borderColor = "var(--border-color)"}
                         >
                             <FiX size={16} /> Close Page
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                try { localStorage.setItem("supportIntent", "true"); } catch { /* ignore */ }
+                                window.open(window.location.href, "_blank", "noopener,noreferrer");
+                            }}
+                            style={{
+                                display: "inline-flex", alignItems: "center", gap: "8px",
+                                padding: "8px 16px", background: "var(--bg-primary-btn)",
+                                border: "none", borderRadius: "99px",
+                                color: "var(--text-on-active)", cursor: "pointer", fontSize: "14px",
+                                fontWeight: "600", transition: "all 0.2s ease"
+                            }}
+                        >
+                            Open form in new tab
                         </button>
                     </div>
 
