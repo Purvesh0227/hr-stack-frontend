@@ -4,7 +4,7 @@ import { askChatbot, getChatbotCredits } from "../services/api";
 import "../styles/chatwidget.css";
 
 /* ============================================================
-   FAB icon (animated robot)
+   FAB icon (animated robot) — unchanged
    ============================================================ */
 const botCss = `
 .chat-fab:has(.hr-bot) { width:72px; height:72px; padding:0; border:0; background:transparent; box-shadow:none; overflow:visible; }
@@ -211,7 +211,6 @@ const getErrorMessage = (error, fallback) => {
     );
 };
 
-/** Format seconds as mm:ss (or h:mm:ss when >= 1 hour) */
 const formatCountdown = (totalSeconds) => {
     if (totalSeconds <= 0) return "00:00";
     const h = Math.floor(totalSeconds / 3600);
@@ -222,7 +221,6 @@ const formatCountdown = (totalSeconds) => {
     return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 };
 
-/** Format an epoch-millis timestamp as a local time string, e.g. "3:45 PM" */
 const formatResetTime = (resetsAt) => {
     if (!resetsAt) return "";
     try {
@@ -250,11 +248,27 @@ function ChatWidget() {
     const [resetsAt, setResetsAt] = useState(0);
     const [secondsLeft, setSecondsLeft] = useState(0);
     const [maxCredits, setMaxCredits] = useState(5);
+    const [copiedIndex, setCopiedIndex] = useState(-1);
+    const [supportMode, setSupportMode] = useState(false);
 
     const listRef = useRef(null);
     const inputRef = useRef(null);
 
-    // Fetch the true credit count on mount — survives refresh because it's server-side
+    // Read the supportIntent flag from localStorage (set by the Support page
+    // "Open form in new tab" button). Persists until the user turns it off.
+    useEffect(() => {
+        const update = () => {
+            try {
+                setSupportMode(localStorage.getItem("supportIntent") === "true");
+            } catch {
+                setSupportMode(false);
+            }
+        };
+        update();
+        window.addEventListener("storage", update);
+        return () => window.removeEventListener("storage", update);
+    }, [open]);
+
     useEffect(() => {
         let active = true;
         getChatbotCredits()
@@ -264,13 +278,10 @@ function ChatWidget() {
                 if (typeof data?.resetsAt === "number") setResetsAt(data.resetsAt);
                 if (typeof data?.maxCredits === "number") setMaxCredits(data.maxCredits);
             })
-            .catch(() => {
-                // first /ask response will set credits
-            });
+            .catch(() => {});
         return () => { active = false; };
     }, []);
 
-    // Live countdown while credits are exhausted (and resetsAt is in the future)
     useEffect(() => {
         if (credits !== 0 || !resetsAt) {
             setSecondsLeft(0);
@@ -282,7 +293,6 @@ function ChatWidget() {
             setSecondsLeft(remaining);
 
             if (remaining === 0) {
-                // Window expired — re-fetch credits from the backend
                 getChatbotCredits()
                     .then(({ data }) => {
                         if (typeof data?.remainingCredits === "number") setCredits(data.remainingCredits);
@@ -315,6 +325,30 @@ function ChatWidget() {
         navigate(path);
     };
 
+    const handleCopyTemplate = (template, index) => {
+        if (!template) return;
+        const done = () => {
+            setCopiedIndex(index);
+            setTimeout(() => setCopiedIndex(-1), 2000);
+        };
+        if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(template).then(done).catch(done);
+        } else {
+            const ta = document.createElement("textarea");
+            ta.value = template;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch { /* ignore */ }
+            document.body.removeChild(ta);
+            done();
+        }
+    };
+
+    const turnOffSupportMode = () => {
+        try { localStorage.removeItem("supportIntent"); } catch { /* ignore */ }
+        setSupportMode(false);
+    };
+
     const creditsExhausted = credits === 0;
 
     const send = async () => {
@@ -329,6 +363,12 @@ function ChatWidget() {
             .slice(-MAX_HISTORY)
             .map((m) => ({ role: m.role, content: m.content }));
 
+        // TASK 086 — read support intent flag set by the Support page.
+        // The flag is NOT cleared after each message — it stays on until the
+        // user clicks "Turn off" on the banner. This lets the user draft
+        // multiple ticket templates in one session.
+        const supportIntent = localStorage.getItem("supportIntent") === "true";
+
         setMessages((prev) => [...prev, { role: "user", content: question }]);
         setLoading(true);
 
@@ -336,7 +376,8 @@ function ChatWidget() {
             const { data } = await askChatbot(
                 question,
                 history,
-                location.pathname
+                location.pathname,
+                supportIntent
             );
 
             if (typeof data?.remainingCredits === "number") setCredits(data.remainingCredits);
@@ -344,13 +385,17 @@ function ChatWidget() {
 
             setMessages((prev) => [
                 ...prev,
-                { role: "model", content: data.answer, relevant: data.relevant }
+                {
+                    role: "model",
+                    content: data.answer,
+                    relevant: data.relevant,
+                    template: data.template || null
+                }
             ]);
         } catch (err) {
             console.error("Chatbot error:", err);
             const status = err?.response?.status;
             if (status === 400) {
-                // Credits exhausted — refresh count + reset time from backend
                 setCredits(0);
                 getChatbotCredits()
                     .then(({ data }) => {
@@ -379,7 +424,9 @@ function ChatWidget() {
 
     const placeholder = creditsExhausted
         ? `No credits left — resets in ${countdown}`
-        : "Ask a question about HRStack...";
+        : supportMode
+            ? "Describe your issue — I'll draft a ticket..."
+            : "Ask a question about HRStack...";
 
     const creditsTooltip = creditsExhausted && resetTimeLabel
         ? `${maxCredits} messages per hour. Resets at ${resetTimeLabel}.`
@@ -419,15 +466,44 @@ function ChatWidget() {
                         </div>
                     </header>
 
+                    {supportMode && (
+                        <div className="chat-support-banner" role="status">
+                            <span className="chat-support-banner-text">
+                                Support mode ON — your messages will be drafted as ticket templates.
+                            </span>
+                            <button
+                                type="button"
+                                className="chat-support-banner-off"
+                                onClick={turnOffSupportMode}
+                            >
+                                Turn off
+                            </button>
+                        </div>
+                    )}
+
                     <div className="chat-messages" ref={listRef}>
                         {messages.map((m, i) => (
-                            <div
-                                key={i}
-                                className={`chat-bubble chat-bubble-${m.role === "user" ? "user" : "bot"}`}
-                            >
-                                {m.role === "model"
-                                    ? renderMessage(m.content, handleLinkClick)
-                                    : m.content}
+                            <div key={i} className="chat-message-block">
+                                <div
+                                    className={`chat-bubble chat-bubble-${m.role === "user" ? "user" : "bot"}`}
+                                >
+                                    {m.role === "model"
+                                        ? renderMessage(m.content, handleLinkClick)
+                                        : m.content}
+                                </div>
+
+                                {m.template && (
+                                    <div className="chat-template">
+                                        <pre className="chat-template-pre">{m.template}</pre>
+                                        <button
+                                            type="button"
+                                            className="chat-copy-btn"
+                                            onClick={() => handleCopyTemplate(m.template, i)}
+                                        >
+                                            {copiedIndex === i ? "Copied!" : "Copy"}
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         ))}
 

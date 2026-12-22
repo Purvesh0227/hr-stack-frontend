@@ -477,8 +477,8 @@ export const getPendingAdminInvites = () => API.get("/invitation/admin/pending")
 export const resendAdminInvite = (id) => API.post(`/invitation/admin/${id}/resend`);
 export const cancelAdminInvite = (id) => API.delete(`/invitation/admin/${id}`);
 // ---------------- Chatbot ----------------
-export const askChatbot = (question, history = [], currentPage = "") =>
-    API.post("/chatbot/ask", { question, history, currentPage });
+export const askChatbot = (question, history = [], currentPage = "", supportIntent = false) =>
+    API.post("/chatbot/ask", { question, history, currentPage, supportIntent });
 
 export const getChatbotCredits = () =>
     API.get("/chatbot/credits");

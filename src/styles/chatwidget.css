@@ -392,3 +392,129 @@
         padding: 2px 6px;
     }
 }
+
+
+/* ---- Support ticket template block ---- */
+.chat-message-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.chat-template {
+    margin-left: 0;
+    margin-right: 12%;
+    padding: 10px 12px;
+    background: var(--bg-page);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chat-template-pre {
+    margin: 0;
+    padding: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.chat-copy-btn {
+    align-self: flex-start;
+    padding: 6px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.chat-copy-btn:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-hover-row);
+}
+
+.chat-copy-btn:focus-visible {
+    outline: 2px solid var(--border-strong, #9ca3af);
+    outline-offset: 2px;
+}
+
+[data-theme="dark"] .chat-template {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+/* ---- Support mode banner (TASK 086) ---- */
+.chat-support-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(37, 99, 235, 0.10);
+    border-bottom: 1px solid rgba(37, 99, 235, 0.25);
+    color: var(--text-primary);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.chat-support-banner-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.chat-support-banner-off {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border: 1px solid rgba(37, 99, 235, 0.35);
+    border-radius: 6px;
+    background: transparent;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.chat-support-banner-off:hover {
+    background: rgba(37, 99, 235, 0.12);
+    border-color: rgba(37, 99, 235, 0.5);
+}
+
+.chat-support-banner-off:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+}
+
+[data-theme="dark"] .chat-support-banner {
+    background: rgba(96, 165, 250, 0.12);
+    border-bottom-color: rgba(96, 165, 250, 0.3);
+}
+
+[data-theme="dark"] .chat-support-banner-off {
+    color: #60a5fa;
+    border-color: rgba(96, 165, 250, 0.4);
+}
+
+[data-theme="dark"] .chat-support-banner-off:hover {
+    background: rgba(96, 165, 250, 0.16);
+}
+
+@media (max-width: 480px) {
+    .chat-support-banner {
+        font-size: 11px;
+        padding: 7px 10px;
+    }
+    .chat-support-banner-off {
+        font-size: 11px;
+        padding: 3px 8px;
+    }
+}
