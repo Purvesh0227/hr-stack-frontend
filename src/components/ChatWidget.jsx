@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { askChatbot } from "../services/api";
 import "../styles/chatwidget.css";
 
+/* ============================================================
+   FAB icon (animated robot)
+   ============================================================ */
 const botCss = `
 .chat-fab:has(.hr-bot) { width:72px; height:72px; padding:0; border:0; background:transparent; box-shadow:none; overflow:visible; }
 .hr-bot { overflow:visible; filter:drop-shadow(0 8px 14px rgba(76,29,149,.45)); transition:transform .25s cubic-bezier(.3,1.8,.5,1); }
@@ -29,7 +32,6 @@ function ChatIcon() {
     const svgRef = useRef(null);
     const pupilsRef = useRef(null);
 
-    // Eyes follow the cursor
     useEffect(() => {
         const look = (e) => {
             if (!svgRef.current || !pupilsRef.current) return;
@@ -58,24 +60,18 @@ function ChatIcon() {
                         <stop offset="1" stopColor="#d946ef" />
                     </linearGradient>
                 </defs>
-
-                {/* spinning energy ring */}
                 <circle className="hr-ring" cx="40" cy="40" r="38" fill="none" stroke="url(#hrShell)"
                         strokeWidth="3" strokeLinecap="round" strokeDasharray="70 49" />
                 <circle cx="40" cy="40" r="33" fill="url(#hrShell)" />
-
                 <g className="hr-float">
                     <g className="hr-antenna">
                         <path d="M40 25V15" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
                         <circle cx="40" cy="13" r="4" fill="#fde047" />
                     </g>
-
-                    {/* ears, head, visor */}
                     <rect x="12" y="36" width="8" height="16" rx="4" fill="#e0e7ff" />
                     <rect x="60" y="36" width="8" height="16" rx="4" fill="#e0e7ff" />
                     <rect x="17" y="24" width="46" height="40" rx="18" fill="#fff" />
                     <rect x="22" y="31" width="36" height="26" rx="12" fill="#1e1b4b" />
-
                     <g className="hr-open">
                         <g ref={pupilsRef}>
                             <rect className="hr-eye" x="29" y="37" width="7" height="10" rx="3.5" fill="#67e8f9" />
@@ -83,15 +79,11 @@ function ChatIcon() {
                         </g>
                         <path d="M36 51q4 3 8 0" fill="none" stroke="#67e8f9" strokeWidth="2" strokeLinecap="round" />
                     </g>
-
-                    {/* happy face on hover */}
                     <g className="hr-happy" fill="none" stroke="#67e8f9" strokeWidth="3" strokeLinecap="round">
                         <path d="M28 43q4.5-7 9 0M43 43q4.5-7 9 0" />
                         <path d="M34 49q6 7 12 0" />
                     </g>
                 </g>
-
-                {/* speech bubble on hover */}
                 <g className="hr-hello">
                     <path d="M-30 20h26a10 10 0 0 1 10 10 10 10 0 0 1-10 10h-26a10 10 0 0 1 0-20z" fill="#1e1b4b" />
                     <text x="-17" y="34.5" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">Hi! 👋</text>
@@ -101,7 +93,6 @@ function ChatIcon() {
     );
 }
 
-/* ---- Header icon: chat bubble with three dots ---- */
 function HeaderIcon() {
     return (
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
@@ -137,6 +128,62 @@ function SendIcon() {
     );
 }
 
+/* ---- Link rendering for bot messages: [text](/path) ---- */
+const MD_LINK_RE = /\[([^\]]+)\]\(\s*(\/[^)\s]+)\s*\)/g;
+
+function normalizePath(rawPath) {
+    let path = rawPath;
+    // If Gemini ever outputs an absolute URL, keep only the path
+    if (/^https?:\/\//i.test(path)) {
+        try {
+            path = new URL(path).pathname;
+        } catch {
+            // keep as-is
+        }
+    }
+    return path;
+}
+
+function renderMessage(text, onNavigate) {
+    if (!text || typeof text !== "string") return text;
+
+    const parts = [];
+    let lastIndex = 0;
+    let match;
+    MD_LINK_RE.lastIndex = 0;
+
+    while ((match = MD_LINK_RE.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+            parts.push(text.slice(lastIndex, match.index));
+        }
+
+        const label = match[1];
+        const path = normalizePath(match[2]);
+
+        parts.push(
+            <a
+                key={`link-${match.index}`}
+                href={path}
+                className="chat-link"
+                onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(path);
+                }}
+            >
+                {label}
+            </a>
+        );
+
+        lastIndex = match.index + match[0].length;
+    }
+
+    if (lastIndex < text.length) {
+        parts.push(text.slice(lastIndex));
+    }
+
+    return parts.length > 0 ? parts : text;
+}
+
 const MAX_HISTORY = 10;
 const MAX_QUESTION_LENGTH = 1000;
 
@@ -167,6 +214,8 @@ const getErrorMessage = (error, fallback) => {
 
 function ChatWidget() {
     const location = useLocation();
+    const navigate = useNavigate();
+
     const [open, setOpen] = useState(false);
     const [messages, setMessages] = useState([
         { role: "model", content: buildGreeting() }
@@ -178,19 +227,22 @@ function ChatWidget() {
     const listRef = useRef(null);
     const inputRef = useRef(null);
 
-    // Auto-scroll to newest message
     useEffect(() => {
         if (listRef.current) {
             listRef.current.scrollTop = listRef.current.scrollHeight;
         }
     }, [messages, open, loading]);
 
-    // Focus input when the panel opens
     useEffect(() => {
         if (open && inputRef.current) {
             inputRef.current.focus();
         }
     }, [open]);
+
+    const handleLinkClick = (path) => {
+        setOpen(false);
+        navigate(path);
+    };
 
     const send = async () => {
         const question = input.trim();
@@ -199,13 +251,11 @@ function ChatWidget() {
         setError("");
         setInput("");
 
-        // Build history from existing messages (exclude the greeting and the new question)
         const history = messages
             .slice(1)
             .slice(-MAX_HISTORY)
             .map((m) => ({ role: m.role, content: m.content }));
 
-        // Optimistically add the user's message
         setMessages((prev) => [...prev, { role: "user", content: question }]);
         setLoading(true);
 
@@ -235,7 +285,6 @@ function ChatWidget() {
         }
     };
 
-    // Hide entirely if not logged in (mirrors the API interceptor's token check)
     const token = localStorage.getItem("token");
     if (!token) return null;
 
@@ -267,7 +316,9 @@ function ChatWidget() {
                                 key={i}
                                 className={`chat-bubble chat-bubble-${m.role === "user" ? "user" : "bot"}`}
                             >
-                                {m.content}
+                                {m.role === "model"
+                                    ? renderMessage(m.content, handleLinkClick)
+                                    : m.content}
                             </div>
                         ))}
 

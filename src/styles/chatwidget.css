@@ -332,3 +332,23 @@
         transition: none;
     }
 }
+
+.chat-link {
+    color: var(--bg-primary-btn, #2563eb);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.chat-link:hover {
+    color: var(--bg-primary-btn-hover, #1d4ed8);
+}
+
+[data-theme="dark"] .chat-link {
+    color: #60a5fa;
+}
+
+[data-theme="dark"] .chat-link:hover {
+    color: #93c5fd;
+}
