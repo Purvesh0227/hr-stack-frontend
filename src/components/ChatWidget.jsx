@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { askChatbot } from "../services/api";
+import { useLocation, useNavigate } from "react-router-dom";
+import { askChatbot, getChatbotCredits } from "../services/api";
 import "../styles/chatwidget.css";
 
 /* ============================================================
-   Animated robot FAB icon (self-contained: SVG + injected CSS)
+   FAB icon (animated robot)
    ============================================================ */
 const botCss = `
 .chat-fab:has(.hr-bot) { width:72px; height:72px; padding:0; border:0; background:transparent; box-shadow:none; overflow:visible; }
@@ -31,7 +32,6 @@ function ChatIcon() {
     const svgRef = useRef(null);
     const pupilsRef = useRef(null);
 
-    // Eyes follow the cursor
     useEffect(() => {
         const look = (e) => {
             if (!svgRef.current || !pupilsRef.current) return;
@@ -60,24 +60,18 @@ function ChatIcon() {
                         <stop offset="1" stopColor="#d946ef" />
                     </linearGradient>
                 </defs>
-
-                {/* spinning energy ring */}
                 <circle className="hr-ring" cx="40" cy="40" r="38" fill="none" stroke="url(#hrShell)"
                         strokeWidth="3" strokeLinecap="round" strokeDasharray="70 49" />
                 <circle cx="40" cy="40" r="33" fill="url(#hrShell)" />
-
                 <g className="hr-float">
                     <g className="hr-antenna">
                         <path d="M40 25V15" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
                         <circle cx="40" cy="13" r="4" fill="#fde047" />
                     </g>
-
-                    {/* ears, head, visor */}
                     <rect x="12" y="36" width="8" height="16" rx="4" fill="#e0e7ff" />
                     <rect x="60" y="36" width="8" height="16" rx="4" fill="#e0e7ff" />
                     <rect x="17" y="24" width="46" height="40" rx="18" fill="#fff" />
                     <rect x="22" y="31" width="36" height="26" rx="12" fill="#1e1b4b" />
-
                     <g className="hr-open">
                         <g ref={pupilsRef}>
                             <rect className="hr-eye" x="29" y="37" width="7" height="10" rx="3.5" fill="#67e8f9" />
@@ -85,15 +79,11 @@ function ChatIcon() {
                         </g>
                         <path d="M36 51q4 3 8 0" fill="none" stroke="#67e8f9" strokeWidth="2" strokeLinecap="round" />
                     </g>
-
-                    {/* happy face on hover */}
                     <g className="hr-happy" fill="none" stroke="#67e8f9" strokeWidth="3" strokeLinecap="round">
                         <path d="M28 43q4.5-7 9 0M43 43q4.5-7 9 0" />
                         <path d="M34 49q6 7 12 0" />
                     </g>
                 </g>
-
-                {/* speech bubble on hover */}
                 <g className="hr-hello">
                     <path d="M-30 20h26a10 10 0 0 1 10 10 10 10 0 0 1-10 10h-26a10 10 0 0 1 0-20z" fill="#1e1b4b" />
                     <text x="-17" y="34.5" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">Hi! 👋</text>
@@ -103,7 +93,6 @@ function ChatIcon() {
     );
 }
 
-/* ---- Header icon: chat bubble with three dots ---- */
 function HeaderIcon() {
     return (
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
@@ -139,6 +128,61 @@ function SendIcon() {
     );
 }
 
+/* ---- Link rendering for bot messages: [text](/path) ---- */
+const MD_LINK_RE = /\[([^\]]+)\]\(\s*(\/[^)\s]+)\s*\)/g;
+
+function normalizePath(rawPath) {
+    let path = rawPath;
+    if (/^https?:\/\//i.test(path)) {
+        try {
+            path = new URL(path).pathname;
+        } catch {
+            // keep as-is
+        }
+    }
+    return path;
+}
+
+function renderMessage(text, onNavigate) {
+    if (!text || typeof text !== "string") return text;
+
+    const parts = [];
+    let lastIndex = 0;
+    let match;
+    MD_LINK_RE.lastIndex = 0;
+
+    while ((match = MD_LINK_RE.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+            parts.push(text.slice(lastIndex, match.index));
+        }
+
+        const label = match[1];
+        const path = normalizePath(match[2]);
+
+        parts.push(
+            <a
+                key={`link-${match.index}`}
+                href={path}
+                className="chat-link"
+                onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(path);
+                }}
+            >
+                {label}
+            </a>
+        );
+
+        lastIndex = match.index + match[0].length;
+    }
+
+    if (lastIndex < text.length) {
+        parts.push(text.slice(lastIndex));
+    }
+
+    return parts.length > 0 ? parts : text;
+}
+
 const MAX_HISTORY = 10;
 const MAX_QUESTION_LENGTH = 1000;
 
@@ -167,7 +211,34 @@ const getErrorMessage = (error, fallback) => {
     );
 };
 
+/** Format seconds as mm:ss (or h:mm:ss when >= 1 hour) */
+const formatCountdown = (totalSeconds) => {
+    if (totalSeconds <= 0) return "00:00";
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    const mm = String(m).padStart(2, "0");
+    const ss = String(s).padStart(2, "0");
+    return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+};
+
+/** Format an epoch-millis timestamp as a local time string, e.g. "3:45 PM" */
+const formatResetTime = (resetsAt) => {
+    if (!resetsAt) return "";
+    try {
+        return new Date(resetsAt).toLocaleTimeString([], {
+            hour: "numeric",
+            minute: "2-digit"
+        });
+    } catch {
+        return "";
+    }
+};
+
 function ChatWidget() {
+    const location = useLocation();
+    const navigate = useNavigate();
+
     const [open, setOpen] = useState(false);
     const [messages, setMessages] = useState([
         { role: "model", content: buildGreeting() }
@@ -175,43 +246,101 @@ function ChatWidget() {
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [credits, setCredits] = useState(null);
+    const [resetsAt, setResetsAt] = useState(0);
+    const [secondsLeft, setSecondsLeft] = useState(0);
+    const [maxCredits, setMaxCredits] = useState(5);
 
     const listRef = useRef(null);
     const inputRef = useRef(null);
 
-    // Auto-scroll to newest message
+    // Fetch the true credit count on mount — survives refresh because it's server-side
+    useEffect(() => {
+        let active = true;
+        getChatbotCredits()
+            .then(({ data }) => {
+                if (!active) return;
+                if (typeof data?.remainingCredits === "number") setCredits(data.remainingCredits);
+                if (typeof data?.resetsAt === "number") setResetsAt(data.resetsAt);
+                if (typeof data?.maxCredits === "number") setMaxCredits(data.maxCredits);
+            })
+            .catch(() => {
+                // first /ask response will set credits
+            });
+        return () => { active = false; };
+    }, []);
+
+    // Live countdown while credits are exhausted (and resetsAt is in the future)
+    useEffect(() => {
+        if (credits !== 0 || !resetsAt) {
+            setSecondsLeft(0);
+            return;
+        }
+
+        const tick = () => {
+            const remaining = Math.max(0, Math.round((resetsAt - Date.now()) / 1000));
+            setSecondsLeft(remaining);
+
+            if (remaining === 0) {
+                // Window expired — re-fetch credits from the backend
+                getChatbotCredits()
+                    .then(({ data }) => {
+                        if (typeof data?.remainingCredits === "number") setCredits(data.remainingCredits);
+                        if (typeof data?.resetsAt === "number") setResetsAt(data.resetsAt);
+                    })
+                    .catch(() => {});
+                setError("");
+            }
+        };
+
+        tick();
+        const id = setInterval(tick, 1000);
+        return () => clearInterval(id);
+    }, [credits, resetsAt]);
+
     useEffect(() => {
         if (listRef.current) {
             listRef.current.scrollTop = listRef.current.scrollHeight;
         }
     }, [messages, open, loading]);
 
-    // Focus input when the panel opens
     useEffect(() => {
         if (open && inputRef.current) {
             inputRef.current.focus();
         }
     }, [open]);
 
+    const handleLinkClick = (path) => {
+        setOpen(false);
+        navigate(path);
+    };
+
+    const creditsExhausted = credits === 0;
+
     const send = async () => {
         const question = input.trim();
-        if (!question || loading) return;
+        if (!question || loading || creditsExhausted) return;
 
         setError("");
         setInput("");
 
-        // Build history from existing messages (exclude the greeting and the new question)
         const history = messages
             .slice(1)
             .slice(-MAX_HISTORY)
             .map((m) => ({ role: m.role, content: m.content }));
 
-        // Optimistically add the user's message
         setMessages((prev) => [...prev, { role: "user", content: question }]);
         setLoading(true);
 
         try {
-            const { data } = await askChatbot(question, history);
+            const { data } = await askChatbot(
+                question,
+                history,
+                location.pathname
+            );
+
+            if (typeof data?.remainingCredits === "number") setCredits(data.remainingCredits);
+            if (typeof data?.resetsAt === "number") setResetsAt(data.resetsAt);
 
             setMessages((prev) => [
                 ...prev,
@@ -219,6 +348,16 @@ function ChatWidget() {
             ]);
         } catch (err) {
             console.error("Chatbot error:", err);
+            const status = err?.response?.status;
+            if (status === 400) {
+                // Credits exhausted — refresh count + reset time from backend
+                setCredits(0);
+                getChatbotCredits()
+                    .then(({ data }) => {
+                        if (typeof data?.resetsAt === "number") setResetsAt(data.resetsAt);
+                    })
+                    .catch(() => {});
+            }
             setError(getErrorMessage(err, "Unable to reach the assistant. Please try again."));
         } finally {
             setLoading(false);
@@ -232,9 +371,19 @@ function ChatWidget() {
         }
     };
 
-    // Hide entirely if not logged in (mirrors the API interceptor's token check)
     const token = localStorage.getItem("token");
     if (!token) return null;
+
+    const countdown = formatCountdown(secondsLeft);
+    const resetTimeLabel = formatResetTime(resetsAt);
+
+    const placeholder = creditsExhausted
+        ? `No credits left — resets in ${countdown}`
+        : "Ask a question about HRStack...";
+
+    const creditsTooltip = creditsExhausted && resetTimeLabel
+        ? `${maxCredits} messages per hour. Resets at ${resetTimeLabel}.`
+        : `${maxCredits} messages per hour.`;
 
     return (
         <div className="chat-widget">
@@ -248,14 +397,26 @@ function ChatWidget() {
                                 <span className="chat-panel-subtitle">Ask about HRStack features</span>
                             </div>
                         </div>
-                        <button
-                            type="button"
-                            className="chat-icon-btn"
-                            onClick={() => setOpen(false)}
-                            aria-label="Close chat"
-                        >
-                            <CloseIcon />
-                        </button>
+                        <div className="chat-panel-header-right">
+                            {credits !== null && (
+                                <span
+                                    className={`chat-credits ${credits === 0 ? "chat-credits-empty" : ""}`}
+                                    title={creditsTooltip}
+                                >
+                                    {credits === 0
+                                        ? `0 credits · ${countdown}`
+                                        : `${credits} ${credits === 1 ? "credit" : "credits"}`}
+                                </span>
+                            )}
+                            <button
+                                type="button"
+                                className="chat-icon-btn"
+                                onClick={() => setOpen(false)}
+                                aria-label="Close chat"
+                            >
+                                <CloseIcon />
+                            </button>
+                        </div>
                     </header>
 
                     <div className="chat-messages" ref={listRef}>
@@ -264,7 +425,9 @@ function ChatWidget() {
                                 key={i}
                                 className={`chat-bubble chat-bubble-${m.role === "user" ? "user" : "bot"}`}
                             >
-                                {m.content}
+                                {m.role === "model"
+                                    ? renderMessage(m.content, handleLinkClick)
+                                    : m.content}
                             </div>
                         ))}
 
@@ -289,18 +452,18 @@ function ChatWidget() {
                             ref={inputRef}
                             type="text"
                             className="chat-input"
-                            placeholder="Ask a question about HRStack..."
+                            placeholder={placeholder}
                             value={input}
                             maxLength={MAX_QUESTION_LENGTH}
                             onChange={(e) => setInput(e.target.value)}
                             onKeyDown={onKeyDown}
-                            disabled={loading}
+                            disabled={loading || creditsExhausted}
                             aria-label="Chat question"
                         />
                         <button
                             type="submit"
                             className="chat-send-btn"
-                            disabled={loading || !input.trim()}
+                            disabled={loading || !input.trim() || creditsExhausted}
                             aria-label="Send question"
                         >
                             <SendIcon />
