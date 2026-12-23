@@ -4,34 +4,35 @@ import { askChatbot, getChatbotCredits } from "../services/api";
 import "../styles/chatwidget.css";
 
 /* ============================================================
-   FAB icon (animated robot) — unchanged
+   FAB icon (animated robot — ink-bot from the first file)
    ============================================================ */
 const botCss = `
-.chat-fab:has(.hr-bot) { width:72px; height:72px; padding:0; border:0; background:transparent; box-shadow:none; overflow:visible; }
-.hr-bot { overflow:visible; filter:drop-shadow(0 8px 14px rgba(76,29,149,.45)); transition:transform .25s cubic-bezier(.3,1.8,.5,1); }
-.hr-bot * { transform-box:fill-box; transform-origin:center; }
-.hr-ring { animation:hr-spin 4s linear infinite; }
-.hr-float { animation:hr-float 3s ease-in-out infinite; }
-.hr-antenna { transform-origin:bottom; animation:hr-wiggle 3s ease-in-out infinite; }
-.hr-eye { animation:hr-blink 4s infinite; }
-.hr-happy, .hr-hello { opacity:0; transition:opacity .15s; }
-.hr-hello { transform:translateX(8px); transition:.25s; }
-.chat-fab:hover .hr-bot, .chat-fab:focus-visible .hr-bot { transform:scale(1.12) rotate(-6deg); }
-.chat-fab:hover .hr-happy, .chat-fab:focus-visible .hr-happy,
-.chat-fab:hover .hr-hello, .chat-fab:focus-visible .hr-hello { opacity:1; transform:none; }
-.chat-fab:hover .hr-open, .chat-fab:focus-visible .hr-open { opacity:0; }
-.chat-fab:active .hr-bot { transform:scale(.9); }
-@keyframes hr-spin { to { transform:rotate(360deg); } }
-@keyframes hr-float { 50% { transform:translateY(-2.5px); } }
-@keyframes hr-wiggle { 0%,70%,100% { transform:rotate(0); } 76% { transform:rotate(18deg); } 84% { transform:rotate(-14deg); } 92% { transform:rotate(7deg); } }
-@keyframes hr-blink { 0%,92%,100% { transform:scaleY(1); } 95% { transform:scaleY(.1); } }
-@media (prefers-reduced-motion:reduce) { .hr-bot, .hr-bot * { animation:none !important; transition:none !important; } }
+.chat-fab:has(.ink-bot) { width:72px; height:72px; padding:0; border:0; background:transparent; box-shadow:none; overflow:visible; }
+.ink-bot { overflow:visible; filter:drop-shadow(0 8px 14px rgba(0,0,0,.35)); transition:transform .25s cubic-bezier(.3,1.8,.5,1); }
+.ink-bot * { transform-box:fill-box; transform-origin:center; }
+.ink-ring { animation:ink-spin 4s linear infinite; }
+.ink-float { animation:ink-float 3s ease-in-out infinite; }
+.ink-antenna { transform-origin:bottom; animation:ink-wiggle 3s ease-in-out infinite; }
+.ink-eye { animation:ink-blink 4s infinite; }
+.ink-happy, .ink-hello { opacity:0; transition:opacity .15s; }
+.ink-hello { transform:translateX(8px); transition:.25s; }
+.chat-fab:hover .ink-bot, .chat-fab:focus-visible .ink-bot { transform:scale(1.12) rotate(-6deg); }
+.chat-fab:hover .ink-happy, .chat-fab:focus-visible .ink-happy,
+.chat-fab:hover .ink-hello, .chat-fab:focus-visible .ink-hello { opacity:1; transform:none; }
+.chat-fab:hover .ink-open, .chat-fab:focus-visible .ink-open { opacity:0; }
+.chat-fab:active .ink-bot { transform:scale(.9); }
+@keyframes ink-spin { to { transform:rotate(360deg); } }
+@keyframes ink-float { 50% { transform:translateY(-2.5px); } }
+@keyframes ink-wiggle { 0%,70%,100% { transform:rotate(0); } 76% { transform:rotate(18deg); } 84% { transform:rotate(-14deg); } 92% { transform:rotate(7deg); } }
+@keyframes ink-blink { 0%,92%,100% { transform:scaleY(1); } 95% { transform:scaleY(.1); } }
+@media (prefers-reduced-motion:reduce) { .ink-bot, .ink-bot * { animation:none !important; transition:none !important; } }
 `;
 
 function ChatIcon() {
     const svgRef = useRef(null);
     const pupilsRef = useRef(null);
 
+    // Eyes follow the cursor
     useEffect(() => {
         const look = (e) => {
             if (!svgRef.current || !pupilsRef.current) return;
@@ -52,41 +53,40 @@ function ChatIcon() {
     return (
         <>
             <style>{botCss}</style>
-            <svg ref={svgRef} className="hr-bot" viewBox="0 0 80 80" width="72" height="72" aria-hidden="true">
-                <defs>
-                    <linearGradient id="hrShell" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0" stopColor="#22d3ee" />
-                        <stop offset=".5" stopColor="#6366f1" />
-                        <stop offset="1" stopColor="#d946ef" />
-                    </linearGradient>
-                </defs>
-                <circle className="hr-ring" cx="40" cy="40" r="38" fill="none" stroke="url(#hrShell)"
+            <svg ref={svgRef} className="ink-bot" viewBox="0 0 80 80" width="72" height="72" aria-hidden="true">
+                <circle className="ink-ring" cx="40" cy="40" r="38" fill="none" stroke="#60a5fa"
                         strokeWidth="3" strokeLinecap="round" strokeDasharray="70 49" />
-                <circle cx="40" cy="40" r="33" fill="url(#hrShell)" />
-                <g className="hr-float">
-                    <g className="hr-antenna">
+                <circle cx="40" cy="40" r="33" fill="#111" stroke="rgba(255,255,255,.16)" />
+
+                <g className="ink-float">
+                    <g className="ink-antenna">
                         <path d="M40 25V15" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-                        <circle cx="40" cy="13" r="4" fill="#fde047" />
+                        <circle cx="40" cy="13" r="4" fill="#3b82f6" />
                     </g>
-                    <rect x="12" y="36" width="8" height="16" rx="4" fill="#e0e7ff" />
-                    <rect x="60" y="36" width="8" height="16" rx="4" fill="#e0e7ff" />
+
+                    <rect x="12" y="36" width="8" height="16" rx="4" fill="#3b82f6" />
+                    <rect x="60" y="36" width="8" height="16" rx="4" fill="#3b82f6" />
                     <rect x="17" y="24" width="46" height="40" rx="18" fill="#fff" />
-                    <rect x="22" y="31" width="36" height="26" rx="12" fill="#1e1b4b" />
-                    <g className="hr-open">
+                    <rect x="22" y="31" width="36" height="26" rx="12" fill="#111" />
+
+                    <g className="ink-open">
                         <g ref={pupilsRef}>
-                            <rect className="hr-eye" x="29" y="37" width="7" height="10" rx="3.5" fill="#67e8f9" />
-                            <rect className="hr-eye" x="44" y="37" width="7" height="10" rx="3.5" fill="#67e8f9" />
+                            <rect className="ink-eye" x="29" y="37" width="7" height="10" rx="3.500" fill="#60a5fa" />
+                            <rect className="ink-eye" x="44" y="37" width="7" height="10" rx="3.500" fill="#60a5fa" />
                         </g>
-                        <path d="M36 51q4 3 8 0" fill="none" stroke="#67e8f9" strokeWidth="2" strokeLinecap="round" />
+                        <path d="M36 51q4 3 8 0" fill="none" stroke="#60a5fa" strokeWidth="2" strokeLinecap="round" />
                     </g>
-                    <g className="hr-happy" fill="none" stroke="#67e8f9" strokeWidth="3" strokeLinecap="round">
-                        <path d="M28 43q4.5-7 9 0M43 43q4.5-7 9 0" />
+
+                    <g className="ink-happy" fill="none" stroke="#60a5fa" strokeWidth="3" strokeLinecap="round">
+                        <path d="M28 43q4.500-7 9 0M43 43q4.500-7 9 0" />
                         <path d="M34 49q6 7 12 0" />
                     </g>
                 </g>
-                <g className="hr-hello">
-                    <path d="M-30 20h26a10 10 0 0 1 10 10 10 10 0 0 1-10 10h-26a10 10 0 0 1 0-20z" fill="#1e1b4b" />
-                    <text x="-17" y="34.5" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">Hi! 👋</text>
+
+                <g className="ink-hello">
+                    <path d="M-30 20h26a10 10 0 0 1 10 10 10 10 0 0 1-10 10h-26a10 10 0 0 1 0-20z"
+                          fill="#111" stroke="rgba(255,255,255,.2)" />
+                    <text x="-17" y="34.500" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">Hi! 👋</text>
                 </g>
             </svg>
         </>
@@ -363,10 +363,6 @@ function ChatWidget() {
             .slice(-MAX_HISTORY)
             .map((m) => ({ role: m.role, content: m.content }));
 
-        // TASK 086 — read support intent flag set by the Support page.
-        // The flag is NOT cleared after each message — it stays on until the
-        // user clicks "Turn off" on the banner. This lets the user draft
-        // multiple ticket templates in one session.
         const supportIntent = localStorage.getItem("supportIntent") === "true";
 
         setMessages((prev) => [...prev, { role: "user", content: question }]);
