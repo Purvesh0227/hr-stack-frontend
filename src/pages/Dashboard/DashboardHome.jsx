@@ -1,6 +1,7 @@
 import { useOutletContext } from "react-router-dom";
 import EmployeeDocumentUpload from "../../components/EmployeeDocumentUpload";
 import AdminAnalytics from "../../components/dashboard/AdminAnalytics";
+import UpcomingHolidaysCard from "../../components/dashboard/UpcomingHolidaysCard";
 
 function DashboardHome() {
     const {
@@ -37,6 +38,10 @@ function DashboardHome() {
 
             {/* Admin analytics */}
             {role === "ADMIN" && <AdminAnalytics />}
+            {/* Upcoming holidays (all roles) */}
+            <div style={{ marginTop: "20px" }}>
+                <UpcomingHolidaysCard />
+            </div>
 
             {/* Verification section */}
             {isPendingVerification && (

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
     markAttendance,
     searchAttendance,
@@ -40,6 +41,7 @@ const getMonthRange = (month) => {
 
 function Attendance({ role }) {
     const { showNotification } = useNotification();
+    const navigate = useNavigate();
 
     const [attendance, setAttendance] = useState([]); // current page only
     const [attendanceTotalElements, setAttendanceTotalElements] = useState(0);
@@ -433,6 +435,13 @@ function Attendance({ role }) {
                                     onClick={handleOpenInitiate}
                                 >
                                     Initiate Attendance
+                                </button>
+
+                                <button
+                                    className="secondary-btn"
+                                    onClick={() => navigate("/holidays")}
+                                >
+                                    Manage Holidays
                                 </button>
                             </>
                         )}

@@ -36,6 +36,9 @@ import { readStorageJson } from "./utils/storage";
 import AnnouncementsPage from "./pages/Dashboard/AnnouncementsPage";
 import OrganizationsPage from "./pages/SystemAdmin/OrganizationsPage";
 
+
+import HolidaysPage from "./pages/Dashboard/HolidaysPage";
+
 function AuthEntry({ children }) {
     const employee = readStorageJson("employee");
 
@@ -102,6 +105,10 @@ function AppRoutes() {
                 } />
                 <Route path="support-tickets" element={
                     <RoleRoute allowedRoles={[ROLES.ADMIN]}><SupportTicketsPage /></RoleRoute>
+                } />
+
+                <Route path="holidays" element={
+                    <RoleRoute allowedRoles={[ROLES.ADMIN]}><HolidaysPage /></RoleRoute>
                 } />
 
                 {/* Company admin and employee */}

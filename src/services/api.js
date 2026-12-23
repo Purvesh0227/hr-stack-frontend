@@ -208,6 +208,32 @@ export const createOtp = (date, department) =>
         department
     });
 
+// ---------------- Holidays ----------------
+
+export const getHolidays = ({
+    fromDate,
+    toDate,
+    search = "",
+    page = 0,
+    size = 10,
+    signal
+} = {}) =>
+    API.get("/holidays", {
+        params: { fromDate, toDate, search, page, size },
+        signal
+    });
+
+export const getUpcomingHolidays = (limit = 5, signal) =>
+    API.get("/holidays/upcoming", { params: { limit }, signal });
+
+export const createHoliday = (data) =>
+    API.post("/holidays", data);
+
+export const updateHoliday = (id, data) =>
+    API.put(`/holidays/${id}`, data);
+
+export const deleteHoliday = (id) =>
+    API.delete(`/holidays/${id}`);
 
 // ---------------- Salary / Finance ----------------
 

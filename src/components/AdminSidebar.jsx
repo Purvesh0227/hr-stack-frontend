@@ -14,6 +14,7 @@ import { ROLES } from "../utils/roles";
 import { canSeeMenu } from "../utils/permissions";
 import ProfileCard from "./ProfileCard";
 
+
 const ROLE_TITLE = {
     [ROLES.SYSTEM_ADMIN]: "System Admin",
     [ROLES.ADMIN]: "Admin Dashboard",
@@ -35,6 +36,7 @@ function AdminSidebar({ role, employee, adminProfile }) {
         if (path.startsWith("/organizations")) return "organizations";
         if (path.startsWith("/attendance")) return "attendance";
         if (path.startsWith("/announcements")) return "announcements";
+
         if (path.startsWith("/finance")) return "finance";
         if (path.startsWith("/settings")) return "settings";
         if (path.startsWith("/app-releases")) return "app-releases";
@@ -137,6 +139,8 @@ function AdminSidebar({ role, employee, adminProfile }) {
                                 <span>Support Tickets</span>
                             </button>
                         )}
+
+                        
 
                         {canSeeMenu(role, "attendance") && (
                             <button
