@@ -235,6 +235,33 @@ export const updateHoliday = (id, data) =>
 export const deleteHoliday = (id) =>
     API.delete(`/holidays/${id}`);
 
+
+// ---------------- Attendance Corrections ----------------
+
+export const getCorrectionUploadUrl = (fileName, contentType) =>
+    API.get("/attendance/corrections/upload-url", { params: { fileName, contentType } });
+
+export const createCorrectionRequest = (data) =>
+    API.post("/attendance/corrections", data);
+
+export const getMyCorrectionRequests = (signal) =>
+    API.get("/attendance/corrections/mine", { signal });
+
+export const getCorrectionRequests = ({ status = "PENDING", search = "", page = 0, size = 10, signal } = {}) =>
+    API.get("/attendance/corrections", { params: { status, search, page, size }, signal });
+
+export const getCorrectionPendingCount = (signal) =>
+    API.get("/attendance/corrections/pending-count", { signal });
+
+export const approveCorrectionRequest = (id, adminNote) =>
+    API.post(`/attendance/corrections/${id}/approve`, { adminNote });
+
+export const rejectCorrectionRequest = (id, adminNote) =>
+    API.post(`/attendance/corrections/${id}/reject`, { adminNote });
+
+export const uploadCorrectionProof = (uploadUrl, file) =>
+    axios.put(uploadUrl, file, { headers: { "Content-Type": file.type } });
+
 // ---------------- Salary / Finance ----------------
 
 // Create or update salary structure (Admin)

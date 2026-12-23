@@ -10,6 +10,8 @@ import {
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 
+import CorrectionsPanel from "./CorrectionsPanel";
+
 import SkeletonTable from "./SkeletonTable";
 import { formatDateTime, dateToMillis } from "../utils/dateUtils";
 import { DEPARTMENTS } from "../constants/departmentConstants";
@@ -42,6 +44,7 @@ const getMonthRange = (month) => {
 function Attendance({ role }) {
     const { showNotification } = useNotification();
     const navigate = useNavigate();
+    const [showCorrections, setShowCorrections] = useState(false);
 
     const [attendance, setAttendance] = useState([]); // current page only
     const [attendanceTotalElements, setAttendanceTotalElements] = useState(0);
@@ -387,13 +390,24 @@ function Attendance({ role }) {
                     </p>
                 </div>
 
-                <button
-                    className="primary-btn attendance-mark-top-btn"
-                    onClick={handleMarkAttendance}
-                    disabled={loading}
-                >
-                    {loading ? "Marking..." : "Mark Attendance"}
-                </button>
+                <div style={{ display: "flex", gap: "10px" }}>
+                    <button
+                        className="primary-btn attendance-mark-top-btn"
+                        onClick={handleMarkAttendance}
+                        disabled={loading}
+                    >
+                        {loading ? "Marking..." : "Mark Attendance"}
+                    </button>
+
+                    {role === "EMPLOYEE" && (
+                        <button
+                            className="secondary-btn"
+                            onClick={() => setShowCorrections(true)}
+                        >
+                            Request Correction
+                        </button>
+                    )}
+                </div>
             </div>
 
             {/* Main Attendance Card */}
@@ -442,6 +456,12 @@ function Attendance({ role }) {
                                     onClick={() => navigate("/holidays")}
                                 >
                                     Manage Holidays
+                                </button>
+                                <button
+                                    className="secondary-btn"
+                                    onClick={() => setShowCorrections(true)}
+                                >
+                                    Corrections
                                 </button>
                             </>
                         )}
@@ -849,7 +869,13 @@ function Attendance({ role }) {
                                                     </td>
 
                                                     <td>
-                                                        <span className="status-present">
+                                                        <span
+                                                            className={
+                                                                record.status === "ABSENT"
+                                                                    ? "status-absent"
+                                                                    : "status-present"
+                                                            }
+                                                        >
                                                             {record.status}
                                                         </span>
                                                     </td>
@@ -894,6 +920,12 @@ function Attendance({ role }) {
                     )}
                 </div>
             </div>
+            {showCorrections && (
+                <CorrectionsPanel
+                    role={role}
+                    onClose={() => setShowCorrections(false)}
+                />
+            )}
         </div>
     );
 }
