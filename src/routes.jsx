@@ -11,6 +11,7 @@ import OrgStatusPage from "./pages/OrgStatusPage";
 import SetPassword from "./pages/SetPassword";
 import { ROLES } from "./utils/roles";
 import RegisterOrg from "./pages/RegisterOrg";
+import LeavesPage from "./pages/Dashboard/LeavesPage";
 
 import OrganizationDetailPage from "./pages/SystemAdmin/OrganizationDetailPage";
 
@@ -35,6 +36,9 @@ import ForgotPassword from "./pages/ForgotPassword";
 import { readStorageJson } from "./utils/storage";
 import AnnouncementsPage from "./pages/Dashboard/AnnouncementsPage";
 import OrganizationsPage from "./pages/SystemAdmin/OrganizationsPage";
+
+
+import HolidaysPage from "./pages/Dashboard/HolidaysPage";
 
 function AuthEntry({ children }) {
     const employee = readStorageJson("employee");
@@ -104,10 +108,19 @@ function AppRoutes() {
                     <RoleRoute allowedRoles={[ROLES.ADMIN]}><SupportTicketsPage /></RoleRoute>
                 } />
 
+                <Route path="holidays" element={
+                    <RoleRoute allowedRoles={[ROLES.ADMIN]}><HolidaysPage /></RoleRoute>
+                } />
+
                 {/* Company admin and employee */}
                 <Route path="attendance" element={
                     <RoleRoute allowedRoles={COMPANY_ROLES}><AttendancePage /></RoleRoute>
                 } />
+
+                <Route path="leaves" element={
+                    <RoleRoute allowedRoles={COMPANY_ROLES}><LeavesPage /></RoleRoute>
+                } />
+                
                 <Route path="announcements" element={
                     <RoleRoute allowedRoles={COMPANY_ROLES}><AnnouncementsPage /></RoleRoute>
                 } />

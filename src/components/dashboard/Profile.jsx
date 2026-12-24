@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Loader from "../Loader";
@@ -6,11 +7,13 @@ import {
     updateEmployeeProfilePhoto,
     getAdminProfile,
     getMyOrganization,
-    renameMyOrganization
+    renameMyOrganization,
+    updatePersonalProfile,
+    requestSensitiveChange
 } from "../../services/api";
 import PdfViewer from "../common/PdfViewer";
 import EmployeeIdCard from "../common/EmployeeIdCard";
-import { FiBriefcase, FiEdit2, FiEye } from "react-icons/fi";
+import { FiEdit2, FiEye, FiChevronDown } from "react-icons/fi";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { formatDate } from "../../utils/dateUtils";
@@ -19,7 +22,14 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useNotification } from "../../contexts/NotificationContext";
 import { getErrorMessage } from "../../utils/errorUtils";
 
-function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnProfile, refreshAdminProfile }) {
+function Profile({
+    role,
+    employee,
+    adminProfile,
+    loadingProfile,
+    handleSaveOwnProfile,
+    refreshAdminProfile
+}) {
     const profile = role === "ADMIN" ? adminProfile : employee;
 
     const { showNotification } = useNotification();
@@ -33,7 +43,9 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
     const [updatingProfilePhoto, setUpdatingProfilePhoto] = useState(false);
     const profilePhotoInputRef = useRef(null);
 
-    const [savedProfilePhotoUrl, setSavedProfilePhotoUrl] = useState(profile?.profilePhotoUrl || null);
+    const [savedProfilePhotoUrl, setSavedProfilePhotoUrl] = useState(
+        profile?.profilePhotoUrl || null
+    );
     const previousProfileIdRef = useRef(profile?.id);
 
     const [showIdCard, setShowIdCard] = useState(false);
@@ -46,6 +58,20 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
     const [editedMobile, setEditedMobile] = useState("");
     const [savingDetails, setSavingDetails] = useState(false);
 
+    // Personal and contact information
+    const [showPersonal, setShowPersonal] = useState(false);
+    const [showBank, setShowBank] = useState(false);
+    const [editingPersonal, setEditingPersonal] = useState(false);
+
+    const [address, setAddress] = useState("");
+    const [emName, setEmName] = useState("");
+    const [emPhone, setEmPhone] = useState("");
+    const [savingPersonal, setSavingPersonal] = useState(false);
+    const [editingSensitiveDetails, setEditingSensitiveDetails] = useState(false);
+    const [sensitiveValues, setSensitiveValues] = useState({});
+    const [savingSensitiveChange, setSavingSensitiveChange] = useState(false);
+
+    // Company information
     const [org, setOrg] = useState(null);
     const [companyName, setCompanyName] = useState("");
     const [editingCompany, setEditingCompany] = useState(false);
@@ -53,68 +79,137 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
 
     const isSystemAdmin = role === "SYSTEM_ADMIN";
     const isCompanyAdmin = role === "ADMIN";
+    const canEditProfile = !isSystemAdmin;
 
     const location = useLocation();
     const navigate = useNavigate();
 
+    // Open ID card when requested through URL
     useEffect(() => {
         const params = new URLSearchParams(location.search);
+
         if (params.get("openIdCard") === "true" && profile) {
             setShowIdCard(true);
             navigate(location.pathname, { replace: true });
         }
     }, [location.search, location.pathname, navigate, profile]);
 
-    // Load company info for admin + employee
+    // Load company information for admin and employee
     useEffect(() => {
         if (isSystemAdmin) return;
-        getMyOrganization()
-            .then(({ data }) => {
-                setOrg(data);
-                setCompanyName(data?.name || "");
-            })
-            .catch(() => {
-                // Ignore — company section just won't render
-            });
+
+        let cancelled = false;
+
+        const loadOrganization = async () => {
+            try {
+                const { data } = await getMyOrganization();
+
+                if (!cancelled) {
+                    setOrg(data);
+                    setCompanyName(data?.name || "");
+                }
+            } catch {
+                // Company information is optional.
+            }
+        };
+
+        loadOrganization();
+
+        return () => {
+            cancelled = true;
+        };
     }, [isSystemAdmin]);
 
-    // Load documents for admin + employee (system admin has none)
+    // Load employee documents
     useEffect(() => {
-        if (isSystemAdmin || !profile?.id) return;
+        if (isSystemAdmin || !profile?.id) {
+            setDocuments([]);
+            return;
+        }
+
+        let cancelled = false;
+
         const loadDocuments = async () => {
             setLoadingDocuments(true);
+
             try {
                 const documentTypes = ["ID_PROOF", "ADDRESS_PROOF"];
                 const loadedDocuments = [];
+
                 for (const documentType of documentTypes) {
                     try {
-                        const response = await getEmployeeDocumentViewUrl(profile.id, documentType);
-                        if (response.data) loadedDocuments.push({ type: documentType, url: response.data });
-                    } catch { /* ignore individual failures */ }
+                        const response = await getEmployeeDocumentViewUrl(
+                            profile.id,
+                            documentType
+                        );
+
+                        if (response.data) {
+                            loadedDocuments.push({
+                                type: documentType,
+                                url: response.data
+                            });
+                        }
+                    } catch {
+                        // An unavailable document should not block other documents.
+                    }
                 }
-                setDocuments(loadedDocuments);
+
+                if (!cancelled) {
+                    setDocuments(loadedDocuments);
+                }
             } catch (error) {
                 console.error("Unable to load employee documents:", error);
             } finally {
-                setLoadingDocuments(false);
+                if (!cancelled) {
+                    setLoadingDocuments(false);
+                }
             }
         };
-        loadDocuments();
-    }, [role, profile?.id, isSystemAdmin]);
 
+        loadDocuments();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [profile?.id, isSystemAdmin]);
+
+    // Keep profile photo synchronized with the current profile
     useEffect(() => {
         if (!profile?.id) return;
+
         if (previousProfileIdRef.current !== profile.id) {
             previousProfileIdRef.current = profile.id;
             setSavedProfilePhotoUrl(profile.profilePhotoUrl || null);
             return;
         }
-        if (profile.profilePhotoUrl) setSavedProfilePhotoUrl(profile.profilePhotoUrl);
+
+        if (profile.profilePhotoUrl) {
+            setSavedProfilePhotoUrl(profile.profilePhotoUrl);
+        }
     }, [profile?.id, profile?.profilePhotoUrl]);
 
+    // Revoke temporary preview URLs when they are replaced or removed
     useEffect(() => {
-        return () => { if (previewPhotoUrl) URL.revokeObjectURL(previewPhotoUrl); };
+        return () => {
+            if (previewPhotoUrl) {
+                URL.revokeObjectURL(previewPhotoUrl);
+            }
+        };
     }, [previewPhotoUrl]);
+
+    // Synchronize personal information when profile data changes
+    useEffect(() => {
+        if (!profile) return;
+
+        setAddress(profile.address || "");
+        setEmName(profile.emergencyContactName || "");
+        setEmPhone(profile.emergencyContactPhone || "");
+    }, [
+        profile?.id,
+        profile?.address,
+        profile?.emergencyContactName,
+        profile?.emergencyContactPhone
+    ]);
 
     if (role === "ADMIN" && loadingProfile) {
         return (
@@ -135,10 +230,11 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
     }
 
     const fullName = `${profile.firstName || ""} ${profile.lastName || ""}`.trim();
-    const canEditProfile = !isSystemAdmin;   // system admin is read-only
 
+    // Employee details editing
     const handleEdit = () => {
         if (!profile || !canEditProfile) return;
+
         setEditedFirstName(profile.firstName || "");
         setEditedLastName(profile.lastName || "");
         setEditedMobile(profile.mobile || "");
@@ -152,35 +248,52 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
         setEditedMobile("");
     };
 
+    // Profile photo handling
     const handleProfilePhotoSelect = () => {
         if (!canEditProfile) return;
-        if (updatingProfilePhoto || savingDetails || !profilePhotoInputRef.current) return;
+
+        if (
+            updatingProfilePhoto ||
+            savingDetails ||
+            !profilePhotoInputRef.current
+        ) {
+            return;
+        }
+
         profilePhotoInputRef.current.click();
     };
 
     const handleProfilePhotoChange = (event) => {
         const file = event.target.files?.[0];
         event.target.value = "";
+
         if (!file) return;
 
         const allowedTypes = ["image/jpeg", "image/png"];
+
         if (!allowedTypes.includes(file.type)) {
-            window.alert("Only JPG, JPEG and PNG images are allowed.");
+            showNotification("Only JPG, JPEG and PNG images are allowed.", "error");
             return;
         }
 
         const maxSize = 2 * 1024 * 1024;
+
         if (file.size > maxSize) {
-            window.alert("Profile photo must not exceed 2 MB.");
+            showNotification("Profile photo must not exceed 2 MB.", "error");
             return;
         }
 
-        if (previewPhotoUrl) URL.revokeObjectURL(previewPhotoUrl);
+        if (previewPhotoUrl) {
+            URL.revokeObjectURL(previewPhotoUrl);
+        }
+
         const previewUrl = URL.createObjectURL(file);
+
         setSelectedPhoto(file);
         setPreviewPhotoUrl(previewUrl);
     };
 
+    // Save employee details and profile photo
     const handleSaveChanges = async () => {
         if (!profile || !canEditProfile) return;
 
@@ -189,47 +302,77 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
         const mobile = editedMobile.trim();
 
         if (isEditingDetails && (!firstName || !lastName || !mobile)) {
-            window.alert("First name, last name and mobile number are required.");
+            showNotification(
+                "First name, last name and mobile number are required.",
+                "error"
+            );
             return;
         }
 
-        const finalFirstName = isEditingDetails ? firstName : profile.firstName;
-        const finalLastName = isEditingDetails ? lastName : profile.lastName;
-        const finalMobile = isEditingDetails ? mobile : profile.mobile;
+        const finalFirstName = isEditingDetails
+            ? firstName
+            : profile.firstName;
+
+        const finalLastName = isEditingDetails
+            ? lastName
+            : profile.lastName;
+
+        const finalMobile = isEditingDetails
+            ? mobile
+            : profile.mobile;
 
         setSavingDetails(true);
 
         try {
             if (isEditingDetails) {
-                await handleSaveOwnProfile({ firstName: finalFirstName, lastName: finalLastName, mobile: finalMobile });
+                await handleSaveOwnProfile({
+                    firstName: finalFirstName,
+                    lastName: finalLastName,
+                    mobile: finalMobile
+                });
             }
 
             if (selectedPhoto) {
                 setUpdatingProfilePhoto(true);
-                await updateEmployeeProfilePhoto(profile.id, selectedPhoto);
+
+                await updateEmployeeProfilePhoto(
+                    profile.id,
+                    selectedPhoto
+                );
 
                 if (role === "ADMIN") {
                     let latestPhotoUrl = null;
 
                     if (typeof refreshAdminProfile === "function") {
                         try {
-                            const refreshedProfile = await refreshAdminProfile();
-                            if (refreshedProfile?.profilePhotoUrl) {
-                                latestPhotoUrl = refreshedProfile.profilePhotoUrl;
-                            } else if (refreshedProfile?.data?.profilePhotoUrl) {
-                                latestPhotoUrl = refreshedProfile.data.profilePhotoUrl;
-                            }
+                            const refreshedProfile =
+                                await refreshAdminProfile();
+
+                            latestPhotoUrl =
+                                refreshedProfile?.profilePhotoUrl ||
+                                refreshedProfile?.data?.profilePhotoUrl ||
+                                null;
                         } catch (refreshError) {
-                            console.error("Unable to refresh Admin profile:", refreshError);
+                            console.error(
+                                "Unable to refresh Admin profile:",
+                                refreshError
+                            );
                         }
                     }
 
                     if (!latestPhotoUrl && profile.email) {
                         try {
-                            const response = await getAdminProfile(profile.email);
-                            latestPhotoUrl = response.data?.profilePhotoUrl || null;
+                            const response = await getAdminProfile(
+                                profile.email
+                            );
+
+                            latestPhotoUrl =
+                                response.data?.profilePhotoUrl || null;
                         } catch (fetchError) {
-                            console.error("Unable to fetch updated Admin profile:", fetchError);
+                            console.error(
+                                "Unable to fetch updated Admin profile:",
+                                fetchError
+                            );
                         }
                     }
 
@@ -238,8 +381,8 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                     } else if (previewPhotoUrl) {
                         setSavedProfilePhotoUrl(previewPhotoUrl);
                     }
-                } else {
-                    if (previewPhotoUrl) setSavedProfilePhotoUrl(previewPhotoUrl);
+                } else if (previewPhotoUrl) {
+                    setSavedProfilePhotoUrl(previewPhotoUrl);
                 }
             }
 
@@ -249,19 +392,172 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
             setEditedFirstName("");
             setEditedLastName("");
             setEditedMobile("");
-            window.alert("Profile changes saved successfully.");
+
+            showNotification("Profile changes saved successfully.", "success");
         } catch (error) {
             console.error("Profile save error:", error);
-            window.alert(error.response?.data?.error || error.response?.data?.message || "Unable to save profile changes.");
+
+            showNotification(
+                getErrorMessage(error, "Unable to save profile changes."),
+                "error"
+            );
         } finally {
             setSavingDetails(false);
             setUpdatingProfilePhoto(false);
         }
     };
 
-    // ---- Company handlers (admin only) ----
+    // Save personal and contact information
+    const handleSavePersonal = async () => {
+        if (!canEditProfile || savingPersonal) return;
+
+        setSavingPersonal(true);
+
+        try {
+            await updatePersonalProfile({
+                address: address.trim(),
+                emergencyContactName: emName.trim(),
+                emergencyContactPhone: emPhone.trim()
+            });
+
+            // Refresh the current profile data through the existing callback.
+            if (typeof handleSaveOwnProfile === "function") {
+                await handleSaveOwnProfile({
+                    firstName: profile.firstName,
+                    lastName: profile.lastName,
+                    mobile: profile.mobile
+                });
+            }
+
+            showNotification(
+                "Personal information updated.",
+                "success"
+            );
+
+            setEditingPersonal(false);
+        } catch (error) {
+            showNotification(
+                getErrorMessage(error, "Failed to update personal information."),
+                "error"
+            );
+        } finally {
+            setSavingPersonal(false);
+        }
+    };
+
+    const startEditingPersonal = () => {
+        setAddress(profile.address || "");
+        setEmName(profile.emergencyContactName || "");
+        setEmPhone(profile.emergencyContactPhone || "");
+        setShowPersonal(true);
+        setEditingPersonal(true);
+    };
+
+    const cancelEditingPersonal = () => {
+        setAddress(profile.address || "");
+        setEmName(profile.emergencyContactName || "");
+        setEmPhone(profile.emergencyContactPhone || "");
+        setEditingPersonal(false);
+    };
+
+    const sensitiveProfileFields = [
+        { key: "panNumber", label: "PAN Number" },
+        { key: "bankName", label: "Bank Name" },
+        { key: "bankAccountNumber", label: "Account Number" },
+        { key: "bankIfscCode", label: "IFSC Code" }
+    ];
+
+    const startEditingSensitiveDetails = () => {
+        setSensitiveValues(
+            Object.fromEntries(
+                sensitiveProfileFields.map(({ key }) => [
+                    key,
+                    profile[key] || ""
+                ])
+            )
+        );
+        setShowBank(true);
+        setEditingSensitiveDetails(true);
+    };
+
+    const cancelEditingSensitiveDetails = () => {
+        setSensitiveValues({});
+        setEditingSensitiveDetails(false);
+    };
+
+    const hasSensitiveChanges = sensitiveProfileFields.some(({ key }) =>
+        (sensitiveValues[key] || "").trim() !== (profile[key] || "").trim()
+    );
+
+    // Submit requests for all changed sensitive fields for admin approval.
+    const handleRequestSensitiveChanges = async () => {
+        if (!canEditProfile || savingSensitiveChange) return false;
+
+        const changes = sensitiveProfileFields.filter(({ key }) => {
+            const currentValue = profile[key] || "";
+            return (sensitiveValues[key] || "").trim() !== currentValue.trim();
+        });
+
+        if (changes.some(({ key }) => !(sensitiveValues[key] || "").trim())) {
+            showNotification("Changed fields cannot be empty.", "error");
+            return false;
+        }
+
+        if (changes.length === 0) return false;
+
+        setSavingSensitiveChange(true);
+        try {
+            for (let index = 0; index < changes.length; index += 1) {
+                const { key, label } = changes[index];
+                try {
+                    await requestSensitiveChange({
+                        fieldName: key,
+                        newValue: sensitiveValues[key].trim()
+                    });
+                } catch (error) {
+                    const submittedCount = index;
+                    if (submittedCount > 0) {
+                        setSensitiveValues((current) => {
+                            const next = { ...current };
+                            changes.slice(0, submittedCount).forEach(
+                                ({ key: submittedKey }) => {
+                                    next[submittedKey] = profile[submittedKey] || "";
+                                }
+                            );
+                            return next;
+                        });
+                    }
+                    showNotification(
+                        submittedCount > 0
+                            ? `${submittedCount} change request(s) submitted. Could not submit ${label}: ${getErrorMessage(error, "Please try again.")}`
+                            : getErrorMessage(
+                                error,
+                                `Could not submit the ${label} change request.`
+                            ),
+                        "error"
+                    );
+                    return false;
+                }
+            }
+
+            showNotification(
+                changes.length === 1
+                    ? "Change request submitted for approval."
+                    : "Change requests submitted for approval.",
+                "success"
+            );
+            setSensitiveValues({});
+            setEditingSensitiveDetails(false);
+            return true;
+        } finally {
+            setSavingSensitiveChange(false);
+        }
+    };
+
+    // Company handlers
     const startEditingCompany = () => {
         if (!isCompanyAdmin) return;
+
         setCompanyName(org?.name || "");
         setEditingCompany(true);
     };
@@ -271,35 +567,53 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
         setEditingCompany(false);
     };
 
-    const handleSaveCompanyName = async (e) => {
-        e.preventDefault();
-        if (!isCompanyAdmin) return;
+    const handleSaveCompanyName = async (event) => {
+        event.preventDefault();
+
+        if (!isCompanyAdmin || savingCompanyName) return;
 
         const trimmed = companyName.trim();
+
         if (!trimmed) {
             showNotification("Company name is required.", "error");
             return;
         }
+
         if (trimmed === (org?.name || "")) {
             setEditingCompany(false);
             return;
         }
 
         setSavingCompanyName(true);
+
         try {
             const { data } = await renameMyOrganization(trimmed);
+
             setOrg(data);
             setCompanyName(data.name);
+
             localStorage.setItem("orgName", data.name);
+
             setEditingCompany(false);
-            showNotification("Company name updated.", "success");
-        } catch (err) {
-            showNotification(getErrorMessage(err, "Could not update the company name."), "error");
+
+            showNotification(
+                "Company name updated.",
+                "success"
+            );
+        } catch (error) {
+            showNotification(
+                getErrorMessage(
+                    error,
+                    "Could not update the company name."
+                ),
+                "error"
+            );
         } finally {
             setSavingCompanyName(false);
         }
     };
 
+    // Download employee ID card as PDF
     const handleDownloadIdCard = async () => {
         if (!idCardRef.current || downloadingIdCard) return;
 
@@ -307,35 +621,83 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
         const backElement = idCardRef.current.getBackElement();
 
         if (!frontElement || !backElement) {
-            window.alert("Unable to generate ID card.");
+            showNotification("Unable to generate ID card.", "error");
             return;
         }
-        setDownloadingIdCard(true);
-        try {
-            const captureOptions = { scale: 3, useCORS: true, backgroundColor: "#ffffff", logging: false };
-            const frontCanvas = await html2canvas(frontElement, captureOptions);
-            const backCanvas = await html2canvas(backElement, captureOptions);
 
-            const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+        setDownloadingIdCard(true);
+
+        try {
+            const captureOptions = {
+                scale: 3,
+                useCORS: true,
+                backgroundColor: "#ffffff",
+                logging: false
+            };
+
+            const frontCanvas = await html2canvas(
+                frontElement,
+                captureOptions
+            );
+
+            const backCanvas = await html2canvas(
+                backElement,
+                captureOptions
+            );
+
+            const pdf = new jsPDF({
+                orientation: "portrait",
+                unit: "mm",
+                format: "a4"
+            });
+
             const pageWidth = pdf.internal.pageSize.getWidth();
             const pageHeight = pdf.internal.pageSize.getHeight();
+
             const cardWidth = 85;
             const cardHeight = 130;
+
             const x = (pageWidth - cardWidth) / 2;
             const y = (pageHeight - cardHeight) / 2;
 
-            pdf.addImage(frontCanvas.toDataURL("image/png"), "PNG", x, y, cardWidth, cardHeight);
-            pdf.addPage();
-            pdf.addImage(backCanvas.toDataURL("image/png"), "PNG", x, y, cardWidth, cardHeight);
+            pdf.addImage(
+                frontCanvas.toDataURL("image/png"),
+                "PNG",
+                x,
+                y,
+                cardWidth,
+                cardHeight
+            );
 
-            const employeeId = profile.empId || profile.id || "EMPLOYEE";
-            const orgName = (localStorage.getItem("orgName") || "HR-STACK").replace(/\s+/g, "-");
+            pdf.addPage();
+
+            pdf.addImage(
+                backCanvas.toDataURL("image/png"),
+                "PNG",
+                x,
+                y,
+                cardWidth,
+                cardHeight
+            );
+
+            const employeeId =
+                profile.empId || profile.id || "EMPLOYEE";
+
+            const orgName = (
+                localStorage.getItem("orgName") || "HR-STACK"
+            ).replace(/\s+/g, "-");
+
             const roleLs = localStorage.getItem("role") || "";
-            const brand = roleLs === "SYSTEM_ADMIN" ? "HR-STACK" : orgName;
-            pdf.save(`${brand}-ID-CARD-${employeeId}.pdf`);
+
+            const brand =
+                roleLs === "SYSTEM_ADMIN" ? "HR-STACK" : orgName;
+
+            pdf.save(
+                `${brand}-ID-CARD-${employeeId}.pdf`
+            );
         } catch (error) {
             console.error("ID card download error:", error);
-            window.alert("Unable to download ID card.");
+            showNotification("Unable to download ID card.", "error");
         } finally {
             setDownloadingIdCard(false);
         }
@@ -344,53 +706,99 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
     const getDocumentName = (type) => {
         if (type === "ID_PROOF") return "Identity Proof";
         if (type === "ADDRESS_PROOF") return "Address Proof";
+
         return "Document";
     };
 
-    const profilePhotoViewer = showProfilePhoto && (previewPhotoUrl || savedProfilePhotoUrl)
-        ? createPortal(
-            <div className="profile-photo-overlay" onClick={() => setShowProfilePhoto(false)}>
-                <div className="profile-photo-modal" onClick={(event) => event.stopPropagation()}>
-                    <button type="button" className="profile-photo-close" onClick={() => setShowProfilePhoto(false)} title="Close" aria-label="Close">✕</button>
-                    <img src={previewPhotoUrl || savedProfilePhotoUrl} alt="Profile" className="profile-photo-large" />
-                    <button type="button" className="profile-photo-replace-btn" onClick={handleProfilePhotoSelect} disabled={updatingProfilePhoto || savingDetails} title="Replace Photo" aria-label="Replace Photo">
-                        {savingDetails ? "..." : <FiEdit2 size={20} />}
-                    </button>
-                </div>
-            </div>,
-            document.body
-        )
-        : null;
+    const profilePhotoViewer =
+        showProfilePhoto &&
+        (previewPhotoUrl || savedProfilePhotoUrl)
+            ? createPortal(
+                <div
+                    className="profile-photo-overlay"
+                    onClick={() => setShowProfilePhoto(false)}
+                >
+                    <div
+                        className="profile-photo-modal"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <button
+                            type="button"
+                            className="profile-photo-close"
+                            onClick={() => setShowProfilePhoto(false)}
+                            title="Close"
+                            aria-label="Close"
+                        >
+                            ✕
+                        </button>
+
+                        <img
+                            src={previewPhotoUrl || savedProfilePhotoUrl}
+                            alt="Profile"
+                            className="profile-photo-large"
+                        />
+
+                        <button
+                            type="button"
+                            className="profile-photo-replace-btn"
+                            onClick={handleProfilePhotoSelect}
+                            disabled={updatingProfilePhoto || savingDetails}
+                            title="Replace Photo"
+                            aria-label="Replace Photo"
+                        >
+                            {savingDetails ? "..." : <FiEdit2 size={20} />}
+                        </button>
+                    </div>
+                </div>,
+                document.body
+            )
+            : null;
 
     return (
         <>
             <div className="content-card profile-page">
                 <h2>My Profile</h2>
 
+                {/* ID Card */}
                 {showIdCard && (
-                    <div className="id-card-overlay" onClick={() => setShowIdCard(false)}>
-                        <div onClick={(event) => event.stopPropagation()} className="id-card-panel">
+                    <div
+                        className="id-card-overlay"
+                        onClick={() => setShowIdCard(false)}
+                    >
+                        <div
+                            onClick={(event) => event.stopPropagation()}
+                            className="id-card-panel"
+                        >
                             <button
                                 type="button"
                                 onClick={() => setShowIdCard(false)}
                                 className="id-card-close-btn"
                                 title="Close"
                                 aria-label="Close ID Card"
-                            >×</button>
-                            <EmployeeIdCard ref={idCardRef} employee={profile} />
+                            >
+                                ×
+                            </button>
+
+                            <EmployeeIdCard
+                                ref={idCardRef}
+                                employee={profile}
+                            />
+
                             <button
                                 type="button"
                                 onClick={handleDownloadIdCard}
                                 disabled={downloadingIdCard}
                                 className="id-card-download-btn"
                             >
-                                {downloadingIdCard ? "Generating PDF..." : "Download ID Card"}
+                                {downloadingIdCard
+                                    ? "Generating PDF..."
+                                    : "Download ID Card"}
                             </button>
                         </div>
                     </div>
                 )}
 
-                {/* ---------- Header ---------- */}
+                {/* Profile Header */}
                 <div className="profile-header">
                     <div className="profile-photo-container">
                         <div className="profile-photo-wrapper">
@@ -401,9 +809,21 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                                     title="View Photo"
                                     role="button"
                                     tabIndex={0}
-                                    onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setShowProfilePhoto(true); } }}
+                                    onKeyDown={(event) => {
+                                        if (
+                                            event.key === "Enter" ||
+                                            event.key === " "
+                                        ) {
+                                            event.preventDefault();
+                                            setShowProfilePhoto(true);
+                                        }
+                                    }}
                                 >
-                                    <img src={previewPhotoUrl} alt="Selected Profile" className="profile-photo" />
+                                    <img
+                                        src={previewPhotoUrl}
+                                        alt="Selected Profile"
+                                        className="profile-photo"
+                                    />
                                 </div>
                             ) : savedProfilePhotoUrl ? (
                                 <div
@@ -412,18 +832,58 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                                     title="View Photo"
                                     role="button"
                                     tabIndex={0}
-                                    onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setShowProfilePhoto(true); } }}
+                                    onKeyDown={(event) => {
+                                        if (
+                                            event.key === "Enter" ||
+                                            event.key === " "
+                                        ) {
+                                            event.preventDefault();
+                                            setShowProfilePhoto(true);
+                                        }
+                                    }}
                                 >
-                                    <img src={savedProfilePhotoUrl} alt="Profile" className="profile-photo" />
+                                    <img
+                                        src={savedProfilePhotoUrl}
+                                        alt="Profile"
+                                        className="profile-photo"
+                                    />
                                 </div>
                             ) : (
                                 <div
-                                    className={`profile-photo-placeholder ${canEditProfile ? "profile-photo-upload-clickable" : ""}`}
-                                    onClick={canEditProfile ? handleProfilePhotoSelect : undefined}
-                                    title={canEditProfile ? "Upload Profile Photo" : "No photo"}
-                                    role={canEditProfile ? "button" : undefined}
-                                    tabIndex={canEditProfile ? 0 : undefined}
-                                    onKeyDown={canEditProfile ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); handleProfilePhotoSelect(); } } : undefined}
+                                    className={`profile-photo-placeholder ${
+                                        canEditProfile
+                                            ? "profile-photo-upload-clickable"
+                                            : ""
+                                    }`}
+                                    onClick={
+                                        canEditProfile
+                                            ? handleProfilePhotoSelect
+                                            : undefined
+                                    }
+                                    title={
+                                        canEditProfile
+                                            ? "Upload Profile Photo"
+                                            : "No photo"
+                                    }
+                                    role={
+                                        canEditProfile ? "button" : undefined
+                                    }
+                                    tabIndex={
+                                        canEditProfile ? 0 : undefined
+                                    }
+                                    onKeyDown={
+                                        canEditProfile
+                                            ? (event) => {
+                                                if (
+                                                    event.key === "Enter" ||
+                                                    event.key === " "
+                                                ) {
+                                                    event.preventDefault();
+                                                    handleProfilePhotoSelect();
+                                                }
+                                            }
+                                            : undefined
+                                    }
                                 >
                                     {fullName.charAt(0).toUpperCase() || "U"}
                                 </div>
@@ -433,14 +893,25 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                                 <button
                                     type="button"
                                     className="profile-photo-view-btn"
-                                    onClick={(event) => { event.stopPropagation(); setShowProfilePhoto(true); }}
+                                    onClick={(event) => {
+                                        event.stopPropagation();
+                                        setShowProfilePhoto(true);
+                                    }}
                                     title="View Photo"
                                     aria-label="View Photo"
-                                ><FiEye size={16} /></button>
+                                >
+                                    <FiEye size={16} />
+                                </button>
                             )}
 
                             {canEditProfile && (
-                                <input ref={profilePhotoInputRef} type="file" accept="image/jpeg,image/png" onChange={handleProfilePhotoChange} hidden />
+                                <input
+                                    ref={profilePhotoInputRef}
+                                    type="file"
+                                    accept="image/jpeg,image/png"
+                                    onChange={handleProfilePhotoChange}
+                                    hidden
+                                />
                             )}
                         </div>
                     </div>
@@ -451,23 +922,41 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                     </div>
 
                     <div>
-                        <button type="button" onClick={() => setShowIdCard(true)} className="view-id-card-btn">
+                        <button
+                            type="button"
+                            onClick={() => setShowIdCard(true)}
+                            className="view-id-card-btn"
+                        >
                             View ID Card
                         </button>
                     </div>
                 </div>
 
-                {/* ---------- Employee Details ---------- */}
+                {/* Employee Details */}
                 <div className="profile-section">
                     <div className="profile-section-header">
                         <h3>Employee Details</h3>
+
                         {canEditProfile && (
                             !isEditingDetails ? (
-                                <button type="button" className="profile-edit-btn" onClick={handleEdit} title="Edit Employee Details" aria-label="Edit Employee Details">
+                                <button
+                                    type="button"
+                                    className="profile-edit-btn"
+                                    onClick={handleEdit}
+                                    title="Edit Employee Details"
+                                    aria-label="Edit Employee Details"
+                                >
                                     <FiEdit2 size={16} />
                                 </button>
                             ) : (
-                                <button type="button" className="profile-cancel-btn" onClick={handleCancelEdit} disabled={savingDetails}>Cancel</button>
+                                <button
+                                    type="button"
+                                    className="profile-cancel-btn"
+                                    onClick={handleCancelEdit}
+                                    disabled={savingDetails}
+                                >
+                                    Cancel
+                                </button>
                             )
                         )}
                     </div>
@@ -480,10 +969,28 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
 
                         <div className="profile-field">
                             <span>Name</span>
+
                             {isEditingDetails && canEditProfile ? (
                                 <div className="profile-name-inputs">
-                                    <input type="text" value={editedFirstName} onChange={(event) => setEditedFirstName(event.target.value)} placeholder="First Name" required />
-                                    <input type="text" value={editedLastName} onChange={(event) => setEditedLastName(event.target.value)} placeholder="Last Name" required />
+                                    <input
+                                        type="text"
+                                        value={editedFirstName}
+                                        onChange={(event) =>
+                                            setEditedFirstName(event.target.value)
+                                        }
+                                        placeholder="First Name"
+                                        required
+                                    />
+
+                                    <input
+                                        type="text"
+                                        value={editedLastName}
+                                        onChange={(event) =>
+                                            setEditedLastName(event.target.value)
+                                        }
+                                        placeholder="Last Name"
+                                        required
+                                    />
                                 </div>
                             ) : (
                                 <strong>{fullName || "-"}</strong>
@@ -497,10 +1004,22 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
 
                         <div className="profile-field">
                             <span>Mobile</span>
+
                             {isEditingDetails && canEditProfile ? (
-                                <input type="text" value={editedMobile} onChange={(event) => setEditedMobile(event.target.value)} placeholder="Mobile Number" maxLength="10" required />
+                                <input
+                                    type="text"
+                                    value={editedMobile}
+                                    onChange={(event) =>
+                                        setEditedMobile(event.target.value)
+                                    }
+                                    placeholder="Mobile Number"
+                                    maxLength="10"
+                                    required
+                                />
                             ) : (
-                                <strong>{formatPhoneNumber(profile.mobile) || "-"}</strong>
+                                <strong>
+                                    {formatPhoneNumber(profile.mobile) || "-"}
+                                </strong>
                             )}
                         </div>
 
@@ -511,25 +1030,248 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
 
                         <div className="profile-field">
                             <span>Joining Date</span>
-                            <strong>{formatDate(profile.createdOn) || "-"}</strong>
+                            <strong>
+                                {formatDate(profile.createdOn) || "-"}
+                            </strong>
                         </div>
                     </div>
                 </div>
 
-                {/* ---------- Save Changes (hidden for system admin) ---------- */}
+                {/* Save Employee Details */}
                 {canEditProfile && (
                     <div className="profile-save-row">
-                        <button type="button" className="profile-save-btn" onClick={handleSaveChanges} disabled={savingDetails || updatingProfilePhoto}>
-                            {savingDetails || updatingProfilePhoto ? "Saving..." : "Save Changes"}
+                        <button
+                            type="button"
+                            className="profile-save-btn"
+                            onClick={handleSaveChanges}
+                            disabled={savingDetails || updatingProfilePhoto}
+                        >
+                            {savingDetails || updatingProfilePhoto
+                                ? "Saving..."
+                                : "Save Changes"}
                         </button>
                     </div>
                 )}
 
-                {/* ---------- Company (admin + employee) ---------- */}
+                {/* Personal and Contact Accordion */}
+                {!isSystemAdmin && (
+                    <div className="profile-section">
+                        <div className="profile-section-header profile-accordion-section-header">
+                            <button
+                                type="button"
+                                className="accordion-header profile-accordion-toggle"
+                                onClick={() => setShowPersonal((previous) => !previous)}
+                                aria-expanded={showPersonal}
+                            >
+                                <h3>Personal & Contact</h3>
+                                <FiChevronDown
+                                    className={showPersonal ? "rotate" : ""}
+                                />
+                            </button>
+                            {canEditProfile && !editingPersonal && (
+                                <button
+                                    type="button"
+                                    className="profile-edit-btn profile-accordion-edit-btn"
+                                    onClick={startEditingPersonal}
+                                    title="Edit Personal & Contact"
+                                    aria-label="Edit Personal & Contact"
+                                >
+                                    <FiEdit2 size={16} />
+                                </button>
+                            )}
+                        </div>
+
+                        {showPersonal && (
+                            <div className="accordion-body">
+                                <div className="profile-field">
+                                    <span>Address</span>
+
+                                    {editingPersonal ? (
+                                        <textarea
+                                            value={address}
+                                            onChange={(event) =>
+                                                setAddress(event.target.value)
+                                            }
+                                            rows={2}
+                                            placeholder="Enter your full address"
+                                            disabled={savingPersonal}
+                                        />
+                                    ) : (
+                                        <strong className="profile-read-value">
+                                            {address || "-"}
+                                        </strong>
+                                    )}
+                                </div>
+
+                                <div className="profile-field">
+                                    <span>Emergency Contact Name</span>
+
+                                    {editingPersonal ? (
+                                        <input
+                                            type="text"
+                                            value={emName}
+                                            onChange={(event) =>
+                                                setEmName(event.target.value)
+                                            }
+                                            placeholder="Full Name"
+                                            disabled={savingPersonal}
+                                        />
+                                    ) : (
+                                        <strong className="profile-read-value">
+                                            {emName || "-"}
+                                        </strong>
+                                    )}
+                                </div>
+
+                                <div className="profile-field">
+                                    <span>Emergency Contact Phone</span>
+
+                                    {editingPersonal ? (
+                                        <input
+                                            type="tel"
+                                            value={emPhone}
+                                            onChange={(event) =>
+                                                setEmPhone(event.target.value)
+                                            }
+                                            placeholder="10-digit mobile"
+                                            maxLength={10}
+                                            disabled={savingPersonal}
+                                        />
+                                    ) : (
+                                        <strong className="profile-read-value">
+                                            {emPhone || "-"}
+                                        </strong>
+                                    )}
+                                </div>
+
+                                {editingPersonal && (
+                                    <div className="profile-save-row profile-inline-actions">
+                                        <button
+                                            type="button"
+                                            className="profile-cancel-btn"
+                                            onClick={cancelEditingPersonal}
+                                            disabled={savingPersonal}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="profile-save-btn"
+                                            onClick={handleSavePersonal}
+                                            disabled={savingPersonal}
+                                        >
+                                            {savingPersonal
+                                                ? "Saving..."
+                                                : "Save Personal Info"}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Bank and Compliance Accordion */}
+                {!isSystemAdmin && (
+                    <div className="profile-section">
+                        <div className="profile-section-header profile-accordion-section-header">
+                            <button
+                                type="button"
+                                className="accordion-header profile-accordion-toggle"
+                                onClick={() => setShowBank((previous) => !previous)}
+                                aria-expanded={showBank}
+                            >
+                                <h3>Bank & Compliance</h3>
+                                <FiChevronDown
+                                    className={showBank ? "rotate" : ""}
+                                />
+                            </button>
+                            {canEditProfile && !editingSensitiveDetails && (
+                                <button
+                                    type="button"
+                                    className="profile-edit-btn profile-accordion-edit-btn"
+                                    onClick={startEditingSensitiveDetails}
+                                    title="Edit Bank & Compliance"
+                                    aria-label="Edit Bank & Compliance"
+                                >
+                                    <FiEdit2 size={16} />
+                                </button>
+                            )}
+                        </div>
+
+                        {showBank && (
+                            <div className="accordion-body">
+                                {sensitiveProfileFields.map(({ key, label }) => (
+                                    <div
+                                        className="profile-field"
+                                        key={key}
+                                    >
+                                        <span>{label}</span>
+
+                                        {editingSensitiveDetails ? (
+                                            <div className="profile-sensitive-edit">
+                                                <input
+                                                    type="text"
+                                                    value={sensitiveValues[key] || ""}
+                                                    onChange={(event) =>
+                                                        setSensitiveValues((current) => ({
+                                                            ...current,
+                                                            [key]: event.target.value
+                                                        }))
+                                                    }
+                                                    aria-label={`New ${label}`}
+                                                    disabled={savingSensitiveChange}
+                                                />
+                                            </div>
+                                        ) : (
+                                            <div className="profile-sensitive-value">
+                                                <strong>{profile[key] || "-"}</strong>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+
+                                {editingSensitiveDetails ? (
+                                    <div className="profile-save-row profile-inline-actions">
+                                        <button
+                                            type="button"
+                                            className="profile-cancel-btn"
+                                            onClick={cancelEditingSensitiveDetails}
+                                            disabled={savingSensitiveChange}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="profile-save-btn"
+                                            onClick={handleRequestSensitiveChanges}
+                                            disabled={
+                                                savingSensitiveChange ||
+                                                !hasSensitiveChanges
+                                            }
+                                        >
+                                            {savingSensitiveChange
+                                                ? "Submitting..."
+                                                : "Request Changes"}
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <p className="profile-section-note">
+                                        Changes to these fields require admin
+                                        approval.
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Company */}
                 {!isSystemAdmin && org && (
                     <div className="profile-section">
                         <div className="profile-section-header">
                             <h3>Company</h3>
+
                             {isCompanyAdmin && !editingCompany && (
                                 <button
                                     type="button"
@@ -544,26 +1286,53 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                         </div>
 
                         {editingCompany ? (
-                            <form className="company-form" onSubmit={handleSaveCompanyName}>
+                            <form
+                                className="company-form"
+                                onSubmit={handleSaveCompanyName}
+                            >
                                 <div className="company-form-field">
-                                    <label className="company-form-label" htmlFor="company-name-input">Company name</label>
+                                    <label
+                                        className="company-form-label"
+                                        htmlFor="company-name-input"
+                                    >
+                                        Company name
+                                    </label>
+
                                     <input
                                         id="company-name-input"
                                         type="text"
                                         className="company-form-input"
                                         value={companyName}
-                                        onChange={(e) => setCompanyName(e.target.value)}
+                                        onChange={(event) =>
+                                            setCompanyName(event.target.value)
+                                        }
                                         maxLength={200}
                                         required
                                         autoFocus
                                     />
                                 </div>
+
                                 <div className="company-form-actions">
-                                    <button type="button" className="company-btn company-btn-ghost" onClick={cancelEditingCompany} disabled={savingCompanyName}>
+                                    <button
+                                        type="button"
+                                        className="company-btn company-btn-ghost"
+                                        onClick={cancelEditingCompany}
+                                        disabled={savingCompanyName}
+                                    >
                                         Cancel
                                     </button>
-                                    <button type="submit" className="company-btn company-btn-primary" disabled={savingCompanyName || companyName.trim() === (org.name || "")}>
-                                        {savingCompanyName ? "Saving…" : "Save changes"}
+
+                                    <button
+                                        type="submit"
+                                        className="company-btn company-btn-primary"
+                                        disabled={
+                                            savingCompanyName ||
+                                            companyName.trim() === (org.name || "")
+                                        }
+                                    >
+                                        {savingCompanyName
+                                            ? "Saving…"
+                                            : "Save changes"}
                                     </button>
                                 </div>
                             </form>
@@ -573,10 +1342,12 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                                     <span>Company name</span>
                                     <strong>{org.name || "-"}</strong>
                                 </div>
+
                                 <div className="profile-field">
                                     <span>Company code</span>
                                     <strong>{org.orgCode || "-"}</strong>
                                 </div>
+
                                 <div className="profile-field">
                                     <span>Status</span>
                                     <strong>{org.status || "-"}</strong>
@@ -586,7 +1357,7 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                     </div>
                 )}
 
-                {/* ---------- Uploaded Documents (not for system admin) ---------- */}
+                {/* Uploaded Documents */}
                 {!isSystemAdmin && (
                     <div className="profile-section uploaded-documents-section">
                         <h3>Uploaded Documents</h3>
@@ -594,16 +1365,28 @@ function Profile({ role, employee, adminProfile, loadingProfile, handleSaveOwnPr
                         {documents.length > 0 ? (
                             <div className="uploaded-documents-list">
                                 {documents.map((document) => (
-                                    <div className="uploaded-document-wrapper" key={document.type}>
+                                    <div
+                                        className="uploaded-document-wrapper"
+                                        key={document.type}
+                                    >
                                         <div className="uploaded-document-card">
-                                            <div className="document-icon">📄</div>
+                                            <div className="document-icon">
+                                                📄
+                                            </div>
+
                                             <div className="uploaded-document-info">
                                                 <span>Uploaded Document</span>
-                                                <strong>{getDocumentName(document.type)}</strong>
+
+                                                <strong>
+                                                    {getDocumentName(document.type)}
+                                                </strong>
                                             </div>
                                         </div>
 
-                                        <div className="document-inline-viewer" style={{ marginTop: "15px" }}>
+                                        <div
+                                            className="document-inline-viewer"
+                                            style={{ marginTop: "15px" }}
+                                        >
                                             <div className="document-inline-content">
                                                 <PdfViewer url={document.url} />
                                             </div>

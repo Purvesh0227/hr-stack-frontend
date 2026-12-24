@@ -208,6 +208,59 @@ export const createOtp = (date, department) =>
         department
     });
 
+// ---------------- Holidays ----------------
+
+export const getHolidays = ({
+    fromDate,
+    toDate,
+    search = "",
+    page = 0,
+    size = 10,
+    signal
+} = {}) =>
+    API.get("/holidays", {
+        params: { fromDate, toDate, search, page, size },
+        signal
+    });
+
+export const getUpcomingHolidays = (limit = 5, signal) =>
+    API.get("/holidays/upcoming", { params: { limit }, signal });
+
+export const createHoliday = (data) =>
+    API.post("/holidays", data);
+
+export const updateHoliday = (id, data) =>
+    API.put(`/holidays/${id}`, data);
+
+export const deleteHoliday = (id) =>
+    API.delete(`/holidays/${id}`);
+
+
+// ---------------- Attendance Corrections ----------------
+
+export const getCorrectionUploadUrl = (fileName, contentType) =>
+    API.get("/attendance/corrections/upload-url", { params: { fileName, contentType } });
+
+export const createCorrectionRequest = (data) =>
+    API.post("/attendance/corrections", data);
+
+export const getMyCorrectionRequests = (signal) =>
+    API.get("/attendance/corrections/mine", { signal });
+
+export const getCorrectionRequests = ({ status = "PENDING", search = "", page = 0, size = 10, signal } = {}) =>
+    API.get("/attendance/corrections", { params: { status, search, page, size }, signal });
+
+export const getCorrectionPendingCount = (signal) =>
+    API.get("/attendance/corrections/pending-count", { signal });
+
+export const approveCorrectionRequest = (id, adminNote) =>
+    API.post(`/attendance/corrections/${id}/approve`, { adminNote });
+
+export const rejectCorrectionRequest = (id, adminNote) =>
+    API.post(`/attendance/corrections/${id}/reject`, { adminNote });
+
+export const uploadCorrectionProof = (uploadUrl, file) =>
+    axios.put(uploadUrl, file, { headers: { "Content-Type": file.type } });
 
 // ---------------- Salary / Finance ----------------
 
@@ -482,6 +535,48 @@ export const askChatbot = (question, history = [], currentPage = "", supportInte
 
 export const getChatbotCredits = () =>
     API.get("/chatbot/credits");
+
+
+// ----------profile changes request-------------
+export const updatePersonalProfile = (data) => API.put("/profile/personal", data);
+export const requestSensitiveChange = (data) => API.post("/profile/change-request", data);
+export const getPendingProfileChanges = ({ status = "PENDING", search = "", page = 0, size = 10 } = {}) =>
+    API.get("/profile/change-requests", { params: { status, search, page, size } });
+export const getPendingProfileChangesCount = () => API.get("/profile/change-requests/pending-count");
+export const approveProfileChange = (id, adminNote = "") => API.post(`/profile/change-requests/${id}/approve`, { adminNote });
+export const rejectProfileChange = (id, adminNote = "") => API.post(`/profile/change-requests/${id}/reject`, { adminNote });
+
+export const getGroupedProfileChanges = ({ status = "PENDING", signal } = {}) =>
+    API.get("/profile/change-requests/grouped", { params: { status }, signal });
+
+export const approveAllProfileChanges = (empId, adminNote = "") =>
+    API.post(`/profile/change-requests/emp/${empId}/approve`, { adminNote });
+
+export const rejectAllProfileChanges = (empId, adminNote = "") =>
+    API.post(`/profile/change-requests/emp/${empId}/reject`, { adminNote });
+
+// ---------------- Leaves ----------------
+
+export const getMyLeaveBalances = (signal) =>
+    API.get("/leaves/balances", { signal });
+
+export const getMyLeaves = (signal) =>
+    API.get("/leaves/mine", { signal });
+
+export const applyLeave = (data) =>
+    API.post("/leaves", data);
+
+export const getLeaveRequests = ({ status = "PENDING", page = 0, size = 10, signal } = {}) =>
+    API.get("/leaves", { params: { status, page, size }, signal });
+
+export const approveLeave = (id, adminNote = "") =>
+    API.post(`/leaves/${id}/approve`, { adminNote });
+
+export const rejectLeave = (id, adminNote = "") =>
+    API.post(`/leaves/${id}/reject`, { adminNote });
+
+export const getLeaveCalendar = (year, month, signal) =>
+    API.get("/leaves/calendar", { params: { year, month }, signal });
 
 export default API;
 

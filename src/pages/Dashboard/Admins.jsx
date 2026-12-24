@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Navigate, useOutletContext } from "react-router-dom";
 import AdminTable from "../../components/dashboard/AdminTable";
 import InviteAdminSection from "../../components/dashboard/InviteAdminSection";
@@ -5,9 +6,13 @@ import TableFilters from "../../components/dashboard/TableFilters";
 import Pagination from "../../components/Pagination";
 import PageSizeSelect from "../../components/PageSizeSelect";
 import useAdminList from "../../hooks/useAdminList";
-import { FiShield } from "react-icons/fi";
+import { FiFileText, FiShield } from "react-icons/fi";
 import SkeletonTable from "../../components/SkeletonTable";
-
+import ProfileChangesPanel from "../../components/ProfileChangesPanel";
+import {
+    getPendingProfileChangesCount,
+    isRequestCancelled
+} from "../../services/api";
 
 function AdminsContent() {
     const {
@@ -31,6 +36,22 @@ function AdminsContent() {
         refresh
     } = useAdminList();
 
+    const [showProfileChanges, setShowProfileChanges] = useState(false);
+    const [pendingChanges, setPendingChanges] = useState(0);
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        getPendingProfileChangesCount(controller.signal)
+            .then(({ data }) => setPendingChanges(data?.pending || 0))
+            .catch((err) => {
+                if (isRequestCancelled(err)) return;
+                setPendingChanges(0);
+            });
+
+        return () => controller.abort();
+    }, [showProfileChanges]);
+
     return (
         <div className="admins-page">
 
@@ -44,11 +65,13 @@ function AdminsContent() {
                     </p>
                 </div>
 
-                <div className="admin-summary">
-                    <FiShield size={18} />
-                    <div>
-                        <span>Administrators</span>
-                        <strong>{totalAdmins}</strong>
+                <div className="admins-header-actions">
+                    <div className="admin-summary">
+                        <FiShield size={18} />
+                        <div>
+                            <span>Administrators</span>
+                            <strong>{totalAdmins}</strong>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -66,6 +89,20 @@ function AdminsContent() {
                             {totalElements !== 1 ? "s" : ""}
                         </p>
                     </div>
+
+                    <button
+                        type="button"
+                        className="profile-changes-btn"
+                        onClick={() => setShowProfileChanges(true)}
+                    >
+                        <FiFileText size={16} aria-hidden="true" />
+                        <span>Profile Changes</span>
+                        {pendingChanges > 0 && (
+                            <span className="profile-changes-badge">
+                                {pendingChanges > 99 ? "99+" : pendingChanges}
+                            </span>
+                        )}
+                    </button>
                 </div>
 
                 {/* Filters */}
@@ -114,6 +151,10 @@ function AdminsContent() {
                     </p>
                 )}
             </div>
+
+            {showProfileChanges && (
+                <ProfileChangesPanel onClose={() => setShowProfileChanges(false)} />
+            )}
         </div>
     );
 }

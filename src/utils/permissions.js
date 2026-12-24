@@ -4,11 +4,11 @@ import { ROLES } from "./roles";
 export const MENU_BY_ROLE = {
     [ROLES.SYSTEM_ADMIN]: ["dashboard", "organizations", "settings"],
     [ROLES.ADMIN]: [
-        "dashboard", "employees", "admins", "attendance", "announcements",
+        "dashboard", "employees", "admins", "attendance","leaves", "announcements",
         "app-releases", "finance", "support-tickets", "settings"
     ],
     [ROLES.EMPLOYEE]: [
-        "dashboard", "attendance", "announcements", "app-releases",
+        "dashboard", "attendance", "leaves", "announcements", "app-releases",
         "finance", "settings"
     ]
 };

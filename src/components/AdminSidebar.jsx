@@ -13,6 +13,8 @@ import { clearStorage } from "../utils/storage";
 import { ROLES } from "../utils/roles";
 import { canSeeMenu } from "../utils/permissions";
 import ProfileCard from "./ProfileCard";
+import { FaRegCalendarAlt } from "react-icons/fa";
+
 
 const ROLE_TITLE = {
     [ROLES.SYSTEM_ADMIN]: "System Admin",
@@ -35,10 +37,12 @@ function AdminSidebar({ role, employee, adminProfile }) {
         if (path.startsWith("/organizations")) return "organizations";
         if (path.startsWith("/attendance")) return "attendance";
         if (path.startsWith("/announcements")) return "announcements";
+
         if (path.startsWith("/finance")) return "finance";
         if (path.startsWith("/settings")) return "settings";
         if (path.startsWith("/app-releases")) return "app-releases";
         if (path.startsWith("/support-tickets")) return "support-tickets";
+        if (path.startsWith("/leaves")) return "leaves";
 
         return "dashboard";
     };
@@ -138,6 +142,8 @@ function AdminSidebar({ role, employee, adminProfile }) {
                             </button>
                         )}
 
+                        
+
                         {canSeeMenu(role, "attendance") && (
                             <button
                                 className={activeMenu === "attendance" ? "active" : ""}
@@ -145,6 +151,16 @@ function AdminSidebar({ role, employee, adminProfile }) {
                             >
                                 <FaCalendarCheck className="icon" />
                                 <span>Attendance</span>
+                            </button>
+                        )}
+
+                        {canSeeMenu(role, "leaves") && (
+                            <button
+                                className={activeMenu === "leaves" ? "active" : ""}
+                                onClick={() => go("/leaves")}
+                            >
+                                <FaRegCalendarAlt className="icon" />
+                                <span>Leaves</span>
                             </button>
                         )}
 
