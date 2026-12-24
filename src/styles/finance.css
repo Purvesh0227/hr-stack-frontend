@@ -762,3 +762,203 @@
 .finance-bulk-result li strong {
     color: var(--text-primary);
 }
+
+/* ============================================================
+   TASK 091 — Finance tabs + Payroll Reports panel
+   ============================================================ */
+
+.finance-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.finance-tab {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-family: var(--font-family);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.finance-tab:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+}
+
+.finance-tab.active {
+    background: var(--bg-primary-btn);
+    color: var(--text-on-active);
+    border-color: transparent;
+}
+
+.payroll-report-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.payroll-report-controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.payroll-report-controls select {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: 13px;
+    outline: none;
+}
+
+.payroll-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+}
+
+.payroll-summary-card {
+    padding: 14px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-card);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.payroll-summary-card span {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.payroll-summary-card strong {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.payroll-table-block {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-card);
+}
+
+.payroll-table-block h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.payroll-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: visible;
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+}
+
+.payroll-table-scroll .employee-table {
+    width: 100%;
+    min-width: 620px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.payroll-table-scroll .employee-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg-table-header, var(--bg-hover-row));
+}
+
+.payroll-table-scroll .employee-table th,
+.payroll-table-scroll .employee-table td {
+    white-space: nowrap;
+}
+
+.payroll-table-scroll .employee-table td:nth-child(2) {
+    white-space: normal;
+    min-width: 160px;
+}
+
+.payroll-table-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.payroll-table-footer > span {
+    flex-shrink: 0;
+}
+
+.payroll-table-footer > span strong {
+    color: var(--text-primary);
+}
+
+.payroll-table-footer-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+}
+
+.payroll-table-footer .hr-pagination {
+    width: auto;
+    padding: 0;
+    border-top: 0;
+}
+
+.payroll-table-footer .page-size-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.payroll-table-footer .page-size-select span {
+    font-size: 12px;
+}
+
+.payroll-empty {
+    padding: 16px;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+@media (max-width: 640px) {
+    .payroll-table-block {
+        padding: 12px;
+    }
+
+    .payroll-table-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .payroll-table-footer-controls {
+        justify-content: space-between;
+    }
+}

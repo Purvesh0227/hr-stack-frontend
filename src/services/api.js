@@ -621,5 +621,22 @@ export const importBulkAdminInvite = (file) => {
 export const bulkGenerateSalary = (month, year) =>
     API.post("/bulk/salary/generate", null, { params: { month, year } });
 
+// ---------------- Payroll Reports ----------------
+
+export const getPayrollReport = (month, year, signal) =>
+    API.get("/salary/reports", { params: { month, year }, signal });
+
+export const downloadPayrollDisbursementCsv = (month, year) =>
+    API.get("/salary/reports/csv/disbursement", {
+        params: { month, year },
+        responseType: "blob"
+    });
+
+export const downloadPayrollDeductionsCsv = (month, year) =>
+    API.get("/salary/reports/csv/deductions", {
+        params: { month, year },
+        responseType: "blob"
+    });
+
 export default API;
 

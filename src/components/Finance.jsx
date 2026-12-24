@@ -23,6 +23,8 @@ import PageSizeSelect from "./PageSizeSelect";
 import { useNotification } from "../contexts/NotificationContext";
 import "../styles/finance.css";
 
+import PayrollReportsPanel from "../components/dashboard/PayrollReportPanel";
+
 const EMPTY_STRUCTURE_FORM = {
     empId: "",
     basic: "",
@@ -68,6 +70,8 @@ function Finance({ role }) {
     const [bulkYear, setBulkYear] = useState(CURRENT_YEAR);
     const [bulkBusy, setBulkBusy] = useState(false);
     const [bulkResult, setBulkResult] = useState(null);
+
+    const [activeTab, setActiveTab] = useState("SLIPS"); // SLIPS | REPORTS
 
     const debouncedSearch = useDebounce(searchTerm.trim(), 400);
 
@@ -484,584 +488,613 @@ function Finance({ role }) {
                 )}
             </div>
 
-            {/* MAIN FINANCE CARD */}
-            <div className="finance-card">
-
-                <div className="finance-card-header">
-                    <div>
-                        <h2>
-                            {showMySalary
-                                ? "My Salary Slip"
-                                : role === "ADMIN"
-                                    ? "All Salary Slips"
-                                    : "My Salary Slip"}
-                        </h2>
-
-                        <p>
-                            {totalElements} salary{" "}
-                            {totalElements === 1 ? "slip" : "slips"}
-                        </p>
-                    </div>
-
-                    <div className="finance-view-actions">
-                        {role === "ADMIN" && (
-                            <button
-                                className="secondary-btn"
-                                onClick={handleViewAllSalarySlips}
-                                disabled={loading}
-                            >
-                                All Salary Slips
-                            </button>
-                        )}
-
-                        <button
-                            className="primary-btn"
-                            onClick={handleMySalarySlip}
-                            disabled={loading}
-                        >
-                            My Salary Slip
-                        </button>
-                    </div>
+            {role === "ADMIN" && (
+                <div className="finance-tabs" role="tablist">
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === "SLIPS"}
+                        className={`finance-tab ${activeTab === "SLIPS" ? "active" : ""}`}
+                        onClick={() => setActiveTab("SLIPS")}
+                    >
+                        Salary Slips
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === "REPORTS"}
+                        className={`finance-tab ${activeTab === "REPORTS" ? "active" : ""}`}
+                        onClick={() => setActiveTab("REPORTS")}
+                    >
+                        Reports
+                    </button>
                 </div>
+            )}
 
-                {/* SALARY TABLE */}
-                <div className="finance-table-container">
+            {role === "ADMIN" && activeTab === "REPORTS" ? (
+                <PayrollReportsPanel />
+            ) : (
+            <>
+                {/* MAIN FINANCE CARD */}
+                <div className="finance-card">
 
-                    <div className="finance-table-header">
+                    <div className="finance-card-header">
                         <div>
-                            <h3>
+                            <h2>
                                 {showMySalary
                                     ? "My Salary Slip"
                                     : role === "ADMIN"
                                         ? "All Salary Slips"
                                         : "My Salary Slip"}
-                            </h3>
+                            </h2>
 
                             <p>
-                                Review salary information and download available
-                                salary slips.
+                                {totalElements} salary{" "}
+                                {totalElements === 1 ? "slip" : "slips"}
                             </p>
                         </div>
-                    </div>
-                    <div className="finance-table-filters">
-                        <TableFilters
-                            showSearch={!showMySalary}
-                            searchValue={searchTerm}
-                            onSearchChange={setSearchTerm}
-                            searchPlaceholder="Search by ID, name or email..."
-                            showMonthYear
-                            monthValue={monthFilter}
-                            onMonthChange={setMonthFilter}
-                            yearValue={yearFilter}
-                            onYearChange={setYearFilter}
-                            yearOptions={YEAR_OPTIONS}
-                            hasActiveFilters={hasActiveFilters}
-                            onClear={clearFilters}
-                        />
-                    </div>
 
-                    {loading && salarySlips.length === 0 ? (
-                        <SkeletonTable rows={5} cols={5} />
-                    ) : salarySlips.length === 0 ? (
-                        <div className="finance-empty-state">
-                            <p>
-                                {hasActiveFilters
-                                    ? "No salary slips match the selected filters."
-                                    : "No salary slips found."}
-                            </p>
-                        </div>
-                    ) : (
-                        <>
-                            <div
-                                className="finance-table-wrapper"
-                                style={{
-                                    opacity: loading ? 0.6 : 1,
-                                    transition: "opacity .15s"
-                                }}
-                            >
-                                <table className="employee-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Employee ID</th>
-                                            <th>Month</th>
-                                            <th>Year</th>
-                                            <th>Net Salary</th>
-                                            <th>Actions</th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody>
-                                        {salarySlips.map((slip) => (
-                                            <tr key={slip.id}>
-                                                <td>
-                                                    <strong>{slip.empId}</strong>
-                                                </td>
-
-                                                <td>{getMonthName(slip.month)}</td>
-
-                                                <td>{slip.year}</td>
-
-                                                <td>
-                                                    <strong className="finance-net-value">
-                                                        {formatCurrency(slip.netSalary)}
-                                                    </strong>
-                                                </td>
-
-                                                <td>
-                                                    <div className="finance-actions-cell">
-                                                        <button
-                                                            className="secondary-btn finance-table-btn"
-                                                            onClick={() => handleView(slip)}
-                                                        >
-                                                            View
-                                                        </button>
-
-                                                        <button
-                                                            className="primary-btn finance-table-btn"
-                                                            onClick={() => handleDownload(slip)}
-                                                            disabled={downloadingId === slip.id}
-                                                        >
-                                                            {downloadingId === slip.id
-                                                                ? "Downloading..."
-                                                                : "Download"}
-                                                        </button>
-
-                                                        {role === "ADMIN" && slip.replaceAllowed && (
-                                                            <button
-                                                                className="replace-btn finance-table-btn"
-                                                                onClick={() => handleReplace(slip)}
-                                                                disabled={replacingId === slip.id}
-                                                            >
-                                                                {replacingId === slip.id
-                                                                    ? "Replacing..."
-                                                                    : "Replace"}
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div className="employee-table-footer">
-                                <span>
-                                    Showing <strong>{salarySlips.length}</strong> of{" "}
-                                    <strong>{totalElements}</strong> salary slips
-                                </span>
-
-                                <div className="table-footer-controls">
-                                    <PageSizeSelect
-                                        value={pageSize}
-                                        onChange={setPageSize}
-                                    />
-
-                                    <Pagination
-                                        currentPage={currentPage}
-                                        totalPages={totalPages}
-                                        onPageChange={setCurrentPage}
-                                    />
-                                </div>
-                            </div>
-                        </>
-                    )}
-                </div>
-            </div>
-
-            {/* VIEW SALARY SLIP MODAL */}
-            {selectedSlip && (
-                <div className="finance-modal-overlay">
-                    <div className="finance-slip-modal">
-
-                        <div className="finance-slip-modal-header">
-                            <div>
-                                <p className="finance-modal-eyebrow">Salary Details</p>
-                                <h2 className="modal-title">Salary Slip</h2>
-                            </div>
-
-                            <button
-                                className="finance-modal-close"
-                                onClick={handleCloseView}
-                                aria-label="Close salary slip"
-                            >
-                                &times;
-                            </button>
-                        </div>
-
-                        <div className="finance-slip-details">
-
-                            <div className="finance-detail-row">
-                                <span>Employee ID</span>
-                                <strong>{selectedSlip.empId}</strong>
-                            </div>
-
-                            <div className="finance-detail-row">
-                                <span>Salary Period</span>
-                                <strong>
-                                    {getMonthName(selectedSlip.month)} {selectedSlip.year}
-                                </strong>
-                            </div>
-
-                            <div className="finance-detail-row">
-                                <span>Working Days</span>
-                                <strong>{selectedSlip.workingDays}</strong>
-                            </div>
-
-                            <div className="finance-detail-row">
-                                <span>Present Days</span>
-                                <strong>{selectedSlip.presentDays}</strong>
-                            </div>
-
-                            <div className="finance-detail-row">
-                                <span>Absent Days</span>
-                                <strong>{selectedSlip.absentDays}</strong>
-                            </div>
-
-                            <div className="finance-detail-row">
-                                <span>Gross Salary</span>
-                                <strong>{formatCurrency(selectedSlip.grossSalary)}</strong>
-                            </div>
-
-                            <div className="finance-detail-row">
-                                <span>Deductions</span>
-                                <strong>{formatCurrency(selectedSlip.deduction)}</strong>
-                            </div>
-
-                            <div className="finance-detail-row finance-detail-net">
-                                <span>Net Salary</span>
-                                <strong>{formatCurrency(selectedSlip.netSalary)}</strong>
-                            </div>
-                        </div>
-
-                        <div className="finance-modal-footer">
-                            <button
-                                className="primary-btn"
-                                onClick={() => handleDownload(selectedSlip)}
-                                disabled={downloadingId === selectedSlip.id}
-                            >
-                                {downloadingId === selectedSlip.id
-                                    ? "Downloading..."
-                                    : "Download"}
-                            </button>
-
-                            <button className="cancel-btn" onClick={handleCloseView}>
-                                Close
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* GENERATE SALARY SLIP MODAL */}
-            {role === "ADMIN" && showGenerateModal && (
-                <div className="finance-modal-overlay">
-                    <div className="finance-form-modal">
-
-                        <div className="finance-form-modal-header">
-                            <div>
-                                <p className="finance-modal-eyebrow">Admin Action</p>
-                                <h2>Generate Salary Slip</h2>
-                            </div>
-
-                            <button
-                                type="button"
-                                className="finance-modal-close"
-                                onClick={handleCloseGenerateModal}
-                                aria-label="Close generate salary modal"
-                            >
-                                &times;
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleSubmitGenerate} className="finance-form">
-                            <div className="finance-form-group">
-                                <label htmlFor="generate-emp-id">Employee ID</label>
-                                <input
-                                    id="generate-emp-id"
-                                    type="text"
-                                    name="empId"
-                                    placeholder="Enter Employee ID"
-                                    value={generateForm.empId}
-                                    onChange={handleGenerateChange}
-                                    required
-                                />
-                            </div>
-
-                            <div className="finance-form-group">
-                                <label htmlFor="generate-month">Month</label>
-                                <select
-                                    id="generate-month"
-                                    name="month"
-                                    value={generateForm.month}
-                                    onChange={handleGenerateChange}
-                                    required
-                                >
-                                    <option value="" disabled>Select Month</option>
-                                    {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
-                                        <option key={month} value={month}>
-                                            {getMonthName(month)}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            <div className="finance-form-group">
-                                <label htmlFor="generate-year">Year</label>
-                                <input
-                                    id="generate-year"
-                                    type="number"
-                                    name="year"
-                                    placeholder="Enter Year"
-                                    value={generateForm.year}
-                                    onChange={handleGenerateChange}
-                                    min="2000"
-                                    max="2100"
-                                    required
-                                />
-                            </div>
-
-                            <p className="finance-generate-hint">
-                                Salary can only be generated for a completed month,
-                                and the employee must already have a salary structure.
-                            </p>
-
-                            <div className="finance-modal-actions">
+                        <div className="finance-view-actions">
+                            {role === "ADMIN" && (
                                 <button
-                                    type="button"
-                                    className="cancel-btn"
-                                    onClick={handleCloseGenerateModal}
+                                    className="secondary-btn"
+                                    onClick={handleViewAllSalarySlips}
+                                    disabled={loading}
                                 >
-                                    Cancel
+                                    All Salary Slips
                                 </button>
-
-                                <button
-                                    type="submit"
-                                    className="primary-btn"
-                                    disabled={!isGenerateFormValid || generating}
-                                >
-                                    {generating ? "Generating..." : "Generate"}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
-
-            {/* CREATE SALARY STRUCTURE MODAL */}
-            {role === "ADMIN" && showStructureModal && (
-                <div className="finance-modal-overlay">
-                    <div className="finance-form-modal">
-
-                        <div className="finance-form-modal-header">
-                            <div>
-                                <p className="finance-modal-eyebrow">Admin Action</p>
-                                <h2>Create Salary Structure</h2>
-                            </div>
-
-                            <button
-                                type="button"
-                                className="finance-modal-close"
-                                onClick={handleCloseStructureModal}
-                                aria-label="Close salary structure modal"
-                            >
-                                &times;
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleSubmitStructure} className="finance-form">
-                            <div className="finance-form-group">
-                                <label htmlFor="structure-emp-id">Employee ID</label>
-                                <input
-                                    id="structure-emp-id"
-                                    type="text"
-                                    name="empId"
-                                    placeholder="Enter Employee ID"
-                                    value={structureForm.empId}
-                                    onChange={handleStructureChange}
-                                    required
-                                />
-                            </div>
-
-                            <div className="finance-form-group">
-                                <label htmlFor="structure-basic">Basic Salary</label>
-                                <input
-                                    id="structure-basic"
-                                    type="number"
-                                    name="basic"
-                                    placeholder="Enter Basic Salary"
-                                    value={structureForm.basic}
-                                    onChange={handleStructureChange}
-                                    min="0"
-                                    step="0.01"
-                                    required
-                                />
-                            </div>
-
-                            <div className="finance-form-group">
-                                <label htmlFor="structure-hra">HRA</label>
-                                <input
-                                    id="structure-hra"
-                                    type="number"
-                                    name="hra"
-                                    placeholder="Enter HRA"
-                                    value={structureForm.hra}
-                                    onChange={handleStructureChange}
-                                    min="0"
-                                    step="0.01"
-                                    required
-                                />
-                            </div>
-
-                            <div className="finance-form-group">
-                                <label htmlFor="structure-allowances">Allowances</label>
-                                <input
-                                    id="structure-allowances"
-                                    type="number"
-                                    name="allowances"
-                                    placeholder="Enter Allowances"
-                                    value={structureForm.allowances}
-                                    onChange={handleStructureChange}
-                                    min="0"
-                                    step="0.01"
-                                    required
-                                />
-                            </div>
-
-                            <label className="finance-checkbox-label">
-                                <input
-                                    type="checkbox"
-                                    name="pfApplicable"
-                                    checked={structureForm.pfApplicable}
-                                    onChange={handleStructureChange}
-                                />
-                                <span>PF Applicable</span>
-                            </label>
-
-                            <div className="finance-modal-actions">
-                                <button
-                                    type="button"
-                                    className="cancel-btn"
-                                    onClick={handleCloseStructureModal}
-                                >
-                                    Cancel
-                                </button>
-
-                                <button
-                                    type="submit"
-                                    className="primary-btn"
-                                    disabled={!isStructureFormValid || savingStructure}
-                                >
-                                    {savingStructure ? "Saving..." : "Save"}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
-
-            {/* BULK GENERATE MODAL */}
-            {role === "ADMIN" && showBulkModal && (
-                <div className="finance-modal-overlay">
-                    <div className="finance-form-modal">
-
-                        <div className="finance-form-modal-header">
-                            <div>
-                                <p className="finance-modal-eyebrow">Admin Action</p>
-                                <h2>Generate for All</h2>
-                            </div>
-
-                            <button
-                                type="button"
-                                className="finance-modal-close"
-                                onClick={closeBulkModal}
-                                disabled={bulkBusy}
-                                aria-label="Close bulk salary modal"
-                            >
-                                &times;
-                            </button>
-                        </div>
-
-                        <div className="finance-form">
-                            <p className="finance-generate-hint">
-                                Generates salary slips for all <strong>ACTIVE</strong>{" "}
-                                employees with a salary structure. Employees without a
-                                structure or with an existing slip for this month are
-                                skipped.
-                            </p>
-
-                            <div className="finance-form-group">
-                                <label htmlFor="bulk-month">Month</label>
-                                <select
-                                    id="bulk-month"
-                                    value={bulkMonth}
-                                    onChange={(e) => setBulkMonth(e.target.value)}
-                                    disabled={bulkBusy}
-                                >
-                                    <option value="" disabled>Select Month</option>
-                                    {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
-                                        <option key={month} value={month}>
-                                            {getMonthName(month)}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            <div className="finance-form-group">
-                                <label htmlFor="bulk-year">Year</label>
-                                <select
-                                    id="bulk-year"
-                                    value={bulkYear}
-                                    onChange={(e) => setBulkYear(Number(e.target.value))}
-                                    disabled={bulkBusy}
-                                >
-                                    {YEAR_OPTIONS.map((y) => (
-                                        <option key={y} value={y}>{y}</option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            {bulkResult && (
-                                <div className="finance-bulk-result">
-                                    <strong>{bulkResult.generated}</strong> generated{" · "}
-                                    <strong>{bulkResult.skipped}</strong> skipped
-                                    {bulkResult.skippedList?.length > 0 && (
-                                        <ul>
-                                            {bulkResult.skippedList.slice(0, 5).map((s, i) => (
-                                                <li key={i}>
-                                                    <strong>{s.empId}</strong> — {s.reason}
-                                                </li>
-                                            ))}
-                                            {bulkResult.skippedList.length > 5 && (
-                                                <li>… and {bulkResult.skippedList.length - 5} more</li>
-                                            )}
-                                        </ul>
-                                    )}
-                                </div>
                             )}
 
-                            <div className="finance-modal-actions">
-                                <button
-                                    type="button"
-                                    className="cancel-btn"
-                                    onClick={closeBulkModal}
-                                    disabled={bulkBusy}
+                            <button
+                                className="primary-btn"
+                                onClick={handleMySalarySlip}
+                                disabled={loading}
+                            >
+                                My Salary Slip
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* SALARY TABLE */}
+                    <div className="finance-table-container">
+
+                        <div className="finance-table-header">
+                            <div>
+                                <h3>
+                                    {showMySalary
+                                        ? "My Salary Slip"
+                                        : role === "ADMIN"
+                                            ? "All Salary Slips"
+                                            : "My Salary Slip"}
+                                </h3>
+
+                                <p>
+                                    Review salary information and download available
+                                    salary slips.
+                                </p>
+                            </div>
+                        </div>
+                        <div className="finance-table-filters">
+                            <TableFilters
+                                showSearch={!showMySalary}
+                                searchValue={searchTerm}
+                                onSearchChange={setSearchTerm}
+                                searchPlaceholder="Search by ID, name or email..."
+                                showMonthYear
+                                monthValue={monthFilter}
+                                onMonthChange={setMonthFilter}
+                                yearValue={yearFilter}
+                                onYearChange={setYearFilter}
+                                yearOptions={YEAR_OPTIONS}
+                                hasActiveFilters={hasActiveFilters}
+                                onClear={clearFilters}
+                            />
+                        </div>
+
+                        {loading && salarySlips.length === 0 ? (
+                            <SkeletonTable rows={5} cols={5} />
+                        ) : salarySlips.length === 0 ? (
+                            <div className="finance-empty-state">
+                                <p>
+                                    {hasActiveFilters
+                                        ? "No salary slips match the selected filters."
+                                        : "No salary slips found."}
+                                </p>
+                            </div>
+                        ) : (
+                            <>
+                                <div
+                                    className="finance-table-wrapper"
+                                    style={{
+                                        opacity: loading ? 0.6 : 1,
+                                        transition: "opacity .15s"
+                                    }}
                                 >
-                                    Close
-                                </button>
+                                    <table className="employee-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Employee ID</th>
+                                                <th>Month</th>
+                                                <th>Year</th>
+                                                <th>Net Salary</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody>
+                                            {salarySlips.map((slip) => (
+                                                <tr key={slip.id}>
+                                                    <td>
+                                                        <strong>{slip.empId}</strong>
+                                                    </td>
+
+                                                    <td>{getMonthName(slip.month)}</td>
+
+                                                    <td>{slip.year}</td>
+
+                                                    <td>
+                                                        <strong className="finance-net-value">
+                                                            {formatCurrency(slip.netSalary)}
+                                                        </strong>
+                                                    </td>
+
+                                                    <td>
+                                                        <div className="finance-actions-cell">
+                                                            <button
+                                                                className="secondary-btn finance-table-btn"
+                                                                onClick={() => handleView(slip)}
+                                                            >
+                                                                View
+                                                            </button>
+
+                                                            <button
+                                                                className="primary-btn finance-table-btn"
+                                                                onClick={() => handleDownload(slip)}
+                                                                disabled={downloadingId === slip.id}
+                                                            >
+                                                                {downloadingId === slip.id
+                                                                    ? "Downloading..."
+                                                                    : "Download"}
+                                                            </button>
+
+                                                            {role === "ADMIN" && slip.replaceAllowed && (
+                                                                <button
+                                                                    className="replace-btn finance-table-btn"
+                                                                    onClick={() => handleReplace(slip)}
+                                                                    disabled={replacingId === slip.id}
+                                                                >
+                                                                    {replacingId === slip.id
+                                                                        ? "Replacing..."
+                                                                        : "Replace"}
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div className="employee-table-footer">
+                                    <span>
+                                        Showing <strong>{salarySlips.length}</strong> of{" "}
+                                        <strong>{totalElements}</strong> salary slips
+                                    </span>
+
+                                    <div className="table-footer-controls">
+                                        <PageSizeSelect
+                                            value={pageSize}
+                                            onChange={setPageSize}
+                                        />
+
+                                        <Pagination
+                                            currentPage={currentPage}
+                                            totalPages={totalPages}
+                                            onPageChange={setCurrentPage}
+                                        />
+                                    </div>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+
+                {/* VIEW SALARY SLIP MODAL */}
+                {selectedSlip && (
+                    <div className="finance-modal-overlay">
+                        <div className="finance-slip-modal">
+
+                            <div className="finance-slip-modal-header">
+                                <div>
+                                    <p className="finance-modal-eyebrow">Salary Details</p>
+                                    <h2 className="modal-title">Salary Slip</h2>
+                                </div>
 
                                 <button
-                                    type="button"
-                                    className="primary-btn"
-                                    onClick={handleBulkSalary}
-                                    disabled={bulkBusy || !bulkMonth}
+                                    className="finance-modal-close"
+                                    onClick={handleCloseView}
+                                    aria-label="Close salary slip"
                                 >
-                                    {bulkBusy ? "Generating..." : "Generate for All"}
+                                    &times;
+                                </button>
+                            </div>
+
+                            <div className="finance-slip-details">
+
+                                <div className="finance-detail-row">
+                                    <span>Employee ID</span>
+                                    <strong>{selectedSlip.empId}</strong>
+                                </div>
+
+                                <div className="finance-detail-row">
+                                    <span>Salary Period</span>
+                                    <strong>
+                                        {getMonthName(selectedSlip.month)} {selectedSlip.year}
+                                    </strong>
+                                </div>
+
+                                <div className="finance-detail-row">
+                                    <span>Working Days</span>
+                                    <strong>{selectedSlip.workingDays}</strong>
+                                </div>
+
+                                <div className="finance-detail-row">
+                                    <span>Present Days</span>
+                                    <strong>{selectedSlip.presentDays}</strong>
+                                </div>
+
+                                <div className="finance-detail-row">
+                                    <span>Absent Days</span>
+                                    <strong>{selectedSlip.absentDays}</strong>
+                                </div>
+
+                                <div className="finance-detail-row">
+                                    <span>Gross Salary</span>
+                                    <strong>{formatCurrency(selectedSlip.grossSalary)}</strong>
+                                </div>
+
+                                <div className="finance-detail-row">
+                                    <span>Deductions</span>
+                                    <strong>{formatCurrency(selectedSlip.deduction)}</strong>
+                                </div>
+
+                                <div className="finance-detail-row finance-detail-net">
+                                    <span>Net Salary</span>
+                                    <strong>{formatCurrency(selectedSlip.netSalary)}</strong>
+                                </div>
+                            </div>
+
+                            <div className="finance-modal-footer">
+                                <button
+                                    className="primary-btn"
+                                    onClick={() => handleDownload(selectedSlip)}
+                                    disabled={downloadingId === selectedSlip.id}
+                                >
+                                    {downloadingId === selectedSlip.id
+                                        ? "Downloading..."
+                                        : "Download"}
+                                </button>
+
+                                <button className="cancel-btn" onClick={handleCloseView}>
+                                    Close
                                 </button>
                             </div>
                         </div>
                     </div>
-                </div>
+                )}
+
+                {/* GENERATE SALARY SLIP MODAL */}
+                {role === "ADMIN" && showGenerateModal && (
+                    <div className="finance-modal-overlay">
+                        <div className="finance-form-modal">
+
+                            <div className="finance-form-modal-header">
+                                <div>
+                                    <p className="finance-modal-eyebrow">Admin Action</p>
+                                    <h2>Generate Salary Slip</h2>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="finance-modal-close"
+                                    onClick={handleCloseGenerateModal}
+                                    aria-label="Close generate salary modal"
+                                >
+                                    &times;
+                                </button>
+                            </div>
+
+                            <form onSubmit={handleSubmitGenerate} className="finance-form">
+                                <div className="finance-form-group">
+                                    <label htmlFor="generate-emp-id">Employee ID</label>
+                                    <input
+                                        id="generate-emp-id"
+                                        type="text"
+                                        name="empId"
+                                        placeholder="Enter Employee ID"
+                                        value={generateForm.empId}
+                                        onChange={handleGenerateChange}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="finance-form-group">
+                                    <label htmlFor="generate-month">Month</label>
+                                    <select
+                                        id="generate-month"
+                                        name="month"
+                                        value={generateForm.month}
+                                        onChange={handleGenerateChange}
+                                        required
+                                    >
+                                        <option value="" disabled>Select Month</option>
+                                        {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
+                                            <option key={month} value={month}>
+                                                {getMonthName(month)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="finance-form-group">
+                                    <label htmlFor="generate-year">Year</label>
+                                    <input
+                                        id="generate-year"
+                                        type="number"
+                                        name="year"
+                                        placeholder="Enter Year"
+                                        value={generateForm.year}
+                                        onChange={handleGenerateChange}
+                                        min="2000"
+                                        max="2100"
+                                        required
+                                    />
+                                </div>
+
+                                <p className="finance-generate-hint">
+                                    Salary can only be generated for a completed month,
+                                    and the employee must already have a salary structure.
+                                </p>
+
+                                <div className="finance-modal-actions">
+                                    <button
+                                        type="button"
+                                        className="cancel-btn"
+                                        onClick={handleCloseGenerateModal}
+                                    >
+                                        Cancel
+                                    </button>
+
+                                    <button
+                                        type="submit"
+                                        className="primary-btn"
+                                        disabled={!isGenerateFormValid || generating}
+                                    >
+                                        {generating ? "Generating..." : "Generate"}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
+
+                {/* CREATE SALARY STRUCTURE MODAL */}
+                {role === "ADMIN" && showStructureModal && (
+                    <div className="finance-modal-overlay">
+                        <div className="finance-form-modal">
+
+                            <div className="finance-form-modal-header">
+                                <div>
+                                    <p className="finance-modal-eyebrow">Admin Action</p>
+                                    <h2>Create Salary Structure</h2>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="finance-modal-close"
+                                    onClick={handleCloseStructureModal}
+                                    aria-label="Close salary structure modal"
+                                >
+                                    &times;
+                                </button>
+                            </div>
+
+                            <form onSubmit={handleSubmitStructure} className="finance-form">
+                                <div className="finance-form-group">
+                                    <label htmlFor="structure-emp-id">Employee ID</label>
+                                    <input
+                                        id="structure-emp-id"
+                                        type="text"
+                                        name="empId"
+                                        placeholder="Enter Employee ID"
+                                        value={structureForm.empId}
+                                        onChange={handleStructureChange}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="finance-form-group">
+                                    <label htmlFor="structure-basic">Basic Salary</label>
+                                    <input
+                                        id="structure-basic"
+                                        type="number"
+                                        name="basic"
+                                        placeholder="Enter Basic Salary"
+                                        value={structureForm.basic}
+                                        onChange={handleStructureChange}
+                                        min="0"
+                                        step="0.01"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="finance-form-group">
+                                    <label htmlFor="structure-hra">HRA</label>
+                                    <input
+                                        id="structure-hra"
+                                        type="number"
+                                        name="hra"
+                                        placeholder="Enter HRA"
+                                        value={structureForm.hra}
+                                        onChange={handleStructureChange}
+                                        min="0"
+                                        step="0.01"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="finance-form-group">
+                                    <label htmlFor="structure-allowances">Allowances</label>
+                                    <input
+                                        id="structure-allowances"
+                                        type="number"
+                                        name="allowances"
+                                        placeholder="Enter Allowances"
+                                        value={structureForm.allowances}
+                                        onChange={handleStructureChange}
+                                        min="0"
+                                        step="0.01"
+                                        required
+                                    />
+                                </div>
+
+                                <label className="finance-checkbox-label">
+                                    <input
+                                        type="checkbox"
+                                        name="pfApplicable"
+                                        checked={structureForm.pfApplicable}
+                                        onChange={handleStructureChange}
+                                    />
+                                    <span>PF Applicable</span>
+                                </label>
+
+                                <div className="finance-modal-actions">
+                                    <button
+                                        type="button"
+                                        className="cancel-btn"
+                                        onClick={handleCloseStructureModal}
+                                    >
+                                        Cancel
+                                    </button>
+
+                                    <button
+                                        type="submit"
+                                        className="primary-btn"
+                                        disabled={!isStructureFormValid || savingStructure}
+                                    >
+                                        {savingStructure ? "Saving..." : "Save"}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
+
+                {/* BULK GENERATE MODAL */}
+                {role === "ADMIN" && showBulkModal && (
+                    <div className="finance-modal-overlay">
+                        <div className="finance-form-modal">
+
+                            <div className="finance-form-modal-header">
+                                <div>
+                                    <p className="finance-modal-eyebrow">Admin Action</p>
+                                    <h2>Generate for All</h2>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="finance-modal-close"
+                                    onClick={closeBulkModal}
+                                    disabled={bulkBusy}
+                                    aria-label="Close bulk salary modal"
+                                >
+                                    &times;
+                                </button>
+                            </div>
+
+                            <div className="finance-form">
+                                <p className="finance-generate-hint">
+                                    Generates salary slips for all <strong>ACTIVE</strong>{" "}
+                                    employees with a salary structure. Employees without a
+                                    structure or with an existing slip for this month are
+                                    skipped.
+                                </p>
+
+                                <div className="finance-form-group">
+                                    <label htmlFor="bulk-month">Month</label>
+                                    <select
+                                        id="bulk-month"
+                                        value={bulkMonth}
+                                        onChange={(e) => setBulkMonth(e.target.value)}
+                                        disabled={bulkBusy}
+                                    >
+                                        <option value="" disabled>Select Month</option>
+                                        {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
+                                            <option key={month} value={month}>
+                                                {getMonthName(month)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="finance-form-group">
+                                    <label htmlFor="bulk-year">Year</label>
+                                    <select
+                                        id="bulk-year"
+                                        value={bulkYear}
+                                        onChange={(e) => setBulkYear(Number(e.target.value))}
+                                        disabled={bulkBusy}
+                                    >
+                                        {YEAR_OPTIONS.map((y) => (
+                                            <option key={y} value={y}>{y}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                {bulkResult && (
+                                    <div className="finance-bulk-result">
+                                        <strong>{bulkResult.generated}</strong> generated{" · "}
+                                        <strong>{bulkResult.skipped}</strong> skipped
+                                        {bulkResult.skippedList?.length > 0 && (
+                                            <ul>
+                                                {bulkResult.skippedList.slice(0, 5).map((s, i) => (
+                                                    <li key={i}>
+                                                        <strong>{s.empId}</strong> — {s.reason}
+                                                    </li>
+                                                ))}
+                                                {bulkResult.skippedList.length > 5 && (
+                                                    <li>… and {bulkResult.skippedList.length - 5} more</li>
+                                                )}
+                                            </ul>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="finance-modal-actions">
+                                    <button
+                                        type="button"
+                                        className="cancel-btn"
+                                        onClick={closeBulkModal}
+                                        disabled={bulkBusy}
+                                    >
+                                        Close
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="primary-btn"
+                                        onClick={handleBulkSalary}
+                                        disabled={bulkBusy || !bulkMonth}
+                                    >
+                                        {bulkBusy ? "Generating..." : "Generate for All"}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </>
             )}
 
         </div>
