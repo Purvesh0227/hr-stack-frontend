@@ -578,5 +578,48 @@ export const rejectLeave = (id, adminNote = "") =>
 export const getLeaveCalendar = (year, month, signal) =>
     API.get("/leaves/calendar", { params: { year, month }, signal });
 
+// ---------------- Bulk Operations ----------------
+
+export const downloadEmployeeInviteTemplate = () =>
+    API.get("/bulk/invite/template", { responseType: "blob" });
+
+export const downloadAdminInviteTemplate = () =>
+    API.get("/bulk/invite/admin/template", { responseType: "blob" });
+
+export const validateBulkInvite = (file) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return API.post("/bulk/invite/validate", fd, {
+        headers: { "Content-Type": "multipart/form-data" }
+    });
+};
+
+export const importBulkInvite = (file) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return API.post("/bulk/invite/import", fd, {
+        headers: { "Content-Type": "multipart/form-data" }
+    });
+};
+
+export const validateBulkAdminInvite = (file) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return API.post("/bulk/invite/admin/validate", fd, {
+        headers: { "Content-Type": "multipart/form-data" }
+    });
+};
+
+export const importBulkAdminInvite = (file) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return API.post("/bulk/invite/admin/import", fd, {
+        headers: { "Content-Type": "multipart/form-data" }
+    });
+};
+
+export const bulkGenerateSalary = (month, year) =>
+    API.post("/bulk/salary/generate", null, { params: { month, year } });
+
 export default API;
 
