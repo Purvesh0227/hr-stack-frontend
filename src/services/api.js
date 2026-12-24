@@ -555,5 +555,28 @@ export const approveAllProfileChanges = (empId, adminNote = "") =>
 export const rejectAllProfileChanges = (empId, adminNote = "") =>
     API.post(`/profile/change-requests/emp/${empId}/reject`, { adminNote });
 
+// ---------------- Leaves ----------------
+
+export const getMyLeaveBalances = (signal) =>
+    API.get("/leaves/balances", { signal });
+
+export const getMyLeaves = (signal) =>
+    API.get("/leaves/mine", { signal });
+
+export const applyLeave = (data) =>
+    API.post("/leaves", data);
+
+export const getLeaveRequests = ({ status = "PENDING", page = 0, size = 10, signal } = {}) =>
+    API.get("/leaves", { params: { status, page, size }, signal });
+
+export const approveLeave = (id, adminNote = "") =>
+    API.post(`/leaves/${id}/approve`, { adminNote });
+
+export const rejectLeave = (id, adminNote = "") =>
+    API.post(`/leaves/${id}/reject`, { adminNote });
+
+export const getLeaveCalendar = (year, month, signal) =>
+    API.get("/leaves/calendar", { params: { year, month }, signal });
+
 export default API;
 

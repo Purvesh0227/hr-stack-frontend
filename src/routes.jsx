@@ -11,6 +11,7 @@ import OrgStatusPage from "./pages/OrgStatusPage";
 import SetPassword from "./pages/SetPassword";
 import { ROLES } from "./utils/roles";
 import RegisterOrg from "./pages/RegisterOrg";
+import LeavesPage from "./pages/Dashboard/LeavesPage";
 
 import OrganizationDetailPage from "./pages/SystemAdmin/OrganizationDetailPage";
 
@@ -115,6 +116,11 @@ function AppRoutes() {
                 <Route path="attendance" element={
                     <RoleRoute allowedRoles={COMPANY_ROLES}><AttendancePage /></RoleRoute>
                 } />
+
+                <Route path="leaves" element={
+                    <RoleRoute allowedRoles={COMPANY_ROLES}><LeavesPage /></RoleRoute>
+                } />
+                
                 <Route path="announcements" element={
                     <RoleRoute allowedRoles={COMPANY_ROLES}><AnnouncementsPage /></RoleRoute>
                 } />

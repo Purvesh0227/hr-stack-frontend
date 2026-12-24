@@ -450,13 +450,6 @@ function Attendance({ role }) {
                                 >
                                     Initiate Attendance
                                 </button>
-
-                                <button
-                                    className="secondary-btn"
-                                    onClick={() => navigate("/holidays")}
-                                >
-                                    Manage Holidays
-                                </button>
                                 <button
                                     className="secondary-btn"
                                     onClick={() => setShowCorrections(true)}

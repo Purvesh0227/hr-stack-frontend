@@ -13,6 +13,7 @@ import { clearStorage } from "../utils/storage";
 import { ROLES } from "../utils/roles";
 import { canSeeMenu } from "../utils/permissions";
 import ProfileCard from "./ProfileCard";
+import { FaRegCalendarAlt } from "react-icons/fa";
 
 
 const ROLE_TITLE = {
@@ -41,6 +42,7 @@ function AdminSidebar({ role, employee, adminProfile }) {
         if (path.startsWith("/settings")) return "settings";
         if (path.startsWith("/app-releases")) return "app-releases";
         if (path.startsWith("/support-tickets")) return "support-tickets";
+        if (path.startsWith("/leaves")) return "leaves";
 
         return "dashboard";
     };
@@ -149,6 +151,16 @@ function AdminSidebar({ role, employee, adminProfile }) {
                             >
                                 <FaCalendarCheck className="icon" />
                                 <span>Attendance</span>
+                            </button>
+                        )}
+
+                        {canSeeMenu(role, "leaves") && (
+                            <button
+                                className={activeMenu === "leaves" ? "active" : ""}
+                                onClick={() => go("/leaves")}
+                            >
+                                <FaRegCalendarAlt className="icon" />
+                                <span>Leaves</span>
                             </button>
                         )}
 
