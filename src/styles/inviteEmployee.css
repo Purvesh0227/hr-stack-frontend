@@ -11,10 +11,19 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 16px;
     margin-bottom: 12px;
 }
 .invite-employee-header h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--text-primary); }
 .invite-employee-section p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+
+.invite-employee-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-left: auto;
+}
 
 .ie-btn {
     padding: 9px 16px;
@@ -27,8 +36,25 @@
     transition: background .15s, opacity .15s;
 }
 .ie-btn:disabled { opacity: .6; cursor: not-allowed; }
-.ie-btn-primary { background: var(--bg-primary-btn); color: #fff; }
+.ie-btn-primary { background: var(--bg-primary-btn); color: var(--text-on-active); }
 .ie-btn-primary:hover:not(:disabled) { background: var(--bg-primary-btn-hover); }
+.invite-employee-actions .secondary-btn {
+    min-height: 38px;
+    padding: 9px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+.invite-employee-actions .secondary-btn:hover {
+    background: var(--bg-hover-row);
+    border-color: var(--border-strong);
+}
 .ie-btn-ghost {
     background: transparent;
     color: var(--text-primary);
@@ -108,4 +134,26 @@
 }
 .ie-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
 
-@media (max-width: 480px) { .ie-row { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+    .invite-employee-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .invite-employee-actions {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .invite-employee-actions > button {
+        flex: 1;
+    }
+}
+
+@media (max-width: 480px) {
+    .ie-row { grid-template-columns: 1fr; }
+    .invite-employee-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}

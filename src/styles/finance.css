@@ -740,3 +740,25 @@
         font-size: 19px;
     }
 }
+
+.finance-bulk-result {
+    padding: 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-hover-row);
+    font-size: 13px;
+    color: var(--text-primary);
+    margin-top: 4px;
+}
+
+.finance-bulk-result ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.finance-bulk-result li strong {
+    color: var(--text-primary);
+}

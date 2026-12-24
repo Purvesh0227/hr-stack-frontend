@@ -7,6 +7,7 @@ import {
 } from "../../services/api";
 import { getApiErrorMessage } from "../../utils/apiError";
 import "../../styles/inviteEmployee.css";
+import BulkInviteModal from "./BulkInviteModal";
 
 const EMPTY = { firstName: "", lastName: "", email: "" };
 
@@ -20,6 +21,8 @@ function InviteEmployeeSection() {
     const [form, setForm] = useState(EMPTY);
     const [formError, setFormError] = useState("");
     const [submitting, setSubmitting] = useState(false);
+
+    const [showBulk, setShowBulk] = useState(false);
 
     const load = useCallback(async () => {
         try {
@@ -91,13 +94,22 @@ function InviteEmployeeSection() {
         <section className="invite-employee-section">
             <div className="invite-employee-header">
                 <h2>Pending Invites</h2>
-                <button
-                    type="button"
-                    className="ie-btn ie-btn-primary"
-                    onClick={() => { setOpen(true); setFormError(""); }}
-                >
-                    Invite Employee
-                </button>
+                <div className="invite-employee-actions">
+                    <button
+                        type="button"
+                        className="ie-btn ie-btn-primary"
+                        onClick={() => { setOpen(true); setFormError(""); }}
+                    >
+                        Invite Employee
+                    </button>
+                    <button
+                        type="button"
+                        className="secondary-btn"
+                        onClick={() => setShowBulk(true)}
+                    >
+                        Bulk Invite
+                    </button>
+                </div>
             </div>
 
             {notice && <div className="ie-msg ie-msg-ok">{notice}</div>}
@@ -177,6 +189,13 @@ function InviteEmployeeSection() {
                         </form>
                     </div>
                 </div>
+            )}
+            {showBulk && (
+                <BulkInviteModal
+                    mode="EMPLOYEE"
+                    onClose={() => setShowBulk(false)}
+                    onImported={() => { /* refresh pending list if you have one */ }}
+                />
             )}
         </section>
     );
