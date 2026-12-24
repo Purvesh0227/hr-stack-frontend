@@ -4348,6 +4348,68 @@ body {
     background: var(--bg-hover-row);
 }
 
+.profile-sensitive-value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 32px;
+}
+
+.profile-section-header.profile-accordion-section-header {
+    gap: 12px;
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.profile-section-header .profile-accordion-toggle {
+    flex: 1;
+    justify-content: space-between;
+    width: auto;
+    border: 0;
+    padding: 16px 0;
+}
+
+.profile-section .profile-edit-btn.profile-accordion-edit-btn {
+    position: static;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    box-shadow: none;
+}
+
+.profile-section .profile-edit-btn.profile-accordion-edit-btn:hover {
+    background: var(--bg-hover-row);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+    transform: none;
+}
+
+.profile-section .profile-edit-btn.profile-accordion-edit-btn:focus-visible {
+    outline: 2px solid var(--accent-blue, #3b82f6);
+    outline-offset: 2px;
+}
+
+.profile-sensitive-edit {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.profile-inline-actions {
+    gap: 8px;
+}
+
+.profile-section-note {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
 
 .profile-field input {
     width: 100%;
@@ -7005,4 +7067,347 @@ body.dark .account-dropdown-logout {
     padding: 14px 16px;
     text-decoration: none;
     color: #fff;
+}
+
+
+/* ============================================================
+   TASK 092 — PROFILE ACCORDION & CHANGE REQUEST STYLES
+   ============================================================ */
+
+.accordion-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+    padding: 16px 0;
+    cursor: pointer;
+    color: var(--text-primary);
+    font-size: 16px;
+    font-weight: 600;
+    text-align: left;
+    transition: border-color 0.15s ease;
+}
+.accordion-header:hover { border-color: var(--border-strong); }
+.accordion-header h3 { margin: 0; font-size: 18px; font-weight: 650; }
+.accordion-header .rotate { transform: rotate(180deg); transition: transform 0.2s ease; }
+.accordion-header svg { transition: transform 0.2s ease; }
+
+.accordion-body {
+    padding: 16px 0 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.profile-field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: 14px;
+    outline: none;
+    resize: vertical;
+    min-height: 60px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.profile-field textarea:focus {
+    border-color: var(--border-strong);
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.04);
+}
+[data-theme="dark"] .profile-field textarea:focus {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+.profile-field textarea:disabled,
+.profile-field input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ============================================================
+   TASK 092 — GROUPED PROFILE CHANGE REQUESTS
+   ============================================================ */
+.pcr-groups { display: flex; flex-direction: column; gap: 12px; }
+
+.pcr-group {
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-card);
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+}
+
+.pcr-group:hover {
+    border-color: var(--border-strong);
+}
+
+.pcr-group-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease;
+}
+
+.pcr-group-head:hover {
+    background: var(--bg-hover-row);
+}
+
+.pcr-group-emp { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.pcr-group-emp strong { font-size: 14px; color: var(--text-primary); }
+.pcr-group-emp small { font-size: 12px; color: var(--text-secondary); }
+
+.pcr-count-pill {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+    text-transform: uppercase;
+}
+
+.pcr-group-actions { display: flex; flex-shrink: 0; gap: 8px; }
+
+.pcr-chevron {
+    font-size: 16px;
+    color: var(--text-secondary);
+    transition: transform 0.15s ease;
+}
+.pcr-chevron.open { transform: rotate(180deg); }
+
+.pcr-fields {
+    border-top: 1px solid var(--border-color);
+    padding: 8px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pcr-field-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1fr) 24px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    padding: 5px 0;
+}
+
+.pcr-field-name { font-weight: 600; color: var(--text-secondary); }
+.pcr-field-old  { color: var(--text-secondary); text-decoration: line-through; overflow-wrap: anywhere; }
+.pcr-field-arrow { color: var(--text-secondary); text-align: center; }
+.pcr-field-new  { color: var(--text-primary); font-weight: 600; overflow-wrap: anywhere; }
+
+[data-theme="dark"] .pcr-count-pill { background: #78350f; color: #fde68a; }
+
+@media (max-width: 640px) {
+    .pcr-group-head {
+        flex-wrap: wrap;
+    }
+
+    .pcr-group-emp {
+        flex: 1 1 calc(100% - 34px);
+    }
+
+    .pcr-count-pill {
+        order: 1;
+    }
+
+    .pcr-group-actions {
+        order: 2;
+        flex: 1 1 100%;
+    }
+
+    .pcr-group-actions .corr-btn {
+        flex: 1;
+    }
+
+    .pcr-chevron {
+        margin-left: auto;
+    }
+
+    .pcr-field-row {
+        grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
+        gap: 6px;
+    }
+
+    .pcr-field-name {
+        grid-column: 1 / -1;
+    }
+}
+
+
+/* ============================================================
+   TASK 092 — Admins header actions + Profile Changes button
+   ============================================================ */
+
+.admins-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+/* Make the existing admin-summary card stack cleanly */
+.admins-header-actions .admin-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.admins-header-actions .admin-summary svg {
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+
+.admins-header-actions .admin-summary span {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.admins-header-actions .admin-summary strong {
+    display: block;
+    margin-top: 2px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.1;
+}
+
+/* Profile Changes button — matches theme in both light and dark */
+.profile-changes-btn {
+    min-height: 40px;
+    padding: 0 14px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+
+    background: var(--bg-card);
+    color: var(--text-primary);
+
+    font-family: var(--font-family);
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+    white-space: nowrap;
+
+    transition:
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        color 0.18s ease,
+        transform 0.18s ease;
+}
+
+.profile-changes-btn:hover {
+    background: var(--bg-hover-row);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+}
+
+.profile-changes-btn:active {
+    transform: translateY(0);
+}
+
+.profile-changes-btn:focus-visible {
+    outline: 2px solid var(--border-strong);
+    outline-offset: 2px;
+}
+
+[data-theme="dark"] .profile-changes-btn {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .profile-changes-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: var(--border-strong);
+}
+
+@media (max-width: 900px) {
+    .admins-header-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .profile-changes-btn {
+        font-size: 12px;
+    }
+}
+
+.admin-card-header > .profile-changes-btn {
+    flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+    .admin-card-header > .profile-changes-btn {
+        width: 100%;
+    }
+}
+
+/* ============================================================
+   TASK 092 — Profile Changes badge
+   ============================================================ */
+
+.profile-changes-btn {
+    position: relative;
+}
+
+.profile-changes-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+
+    min-width: 18px;
+    height: 18px;
+
+    padding: 0 5px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 999px;
+    background: #dc2626;
+    color: #ffffff;
+
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+
+    box-shadow: 0 0 0 2px var(--bg-card);
+
+    pointer-events: none;
+}
+
+[data-theme="dark"] .profile-changes-badge {
+    background: #ef4444;
+    color: #ffffff;
+    box-shadow: 0 0 0 2px var(--bg-card);
 }

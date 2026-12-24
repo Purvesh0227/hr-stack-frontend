@@ -536,5 +536,24 @@ export const askChatbot = (question, history = [], currentPage = "", supportInte
 export const getChatbotCredits = () =>
     API.get("/chatbot/credits");
 
+
+// ----------profile changes request-------------
+export const updatePersonalProfile = (data) => API.put("/profile/personal", data);
+export const requestSensitiveChange = (data) => API.post("/profile/change-request", data);
+export const getPendingProfileChanges = ({ status = "PENDING", search = "", page = 0, size = 10 } = {}) =>
+    API.get("/profile/change-requests", { params: { status, search, page, size } });
+export const getPendingProfileChangesCount = () => API.get("/profile/change-requests/pending-count");
+export const approveProfileChange = (id, adminNote = "") => API.post(`/profile/change-requests/${id}/approve`, { adminNote });
+export const rejectProfileChange = (id, adminNote = "") => API.post(`/profile/change-requests/${id}/reject`, { adminNote });
+
+export const getGroupedProfileChanges = ({ status = "PENDING", signal } = {}) =>
+    API.get("/profile/change-requests/grouped", { params: { status }, signal });
+
+export const approveAllProfileChanges = (empId, adminNote = "") =>
+    API.post(`/profile/change-requests/emp/${empId}/approve`, { adminNote });
+
+export const rejectAllProfileChanges = (empId, adminNote = "") =>
+    API.post(`/profile/change-requests/emp/${empId}/reject`, { adminNote });
+
 export default API;
 
