@@ -9,11 +9,17 @@ import {
     getMyOrganization,
     renameMyOrganization,
     updatePersonalProfile,
-    requestSensitiveChange
+    requestSensitiveChange,
+     getBrandingUploadUrl,
+    uploadBrandingLogo,
+    saveBranding,
+    removeBrandingLogo
 } from "../../services/api";
+
+import { useBranding } from "../../contexts/BrandingContext";
 import PdfViewer from "../common/PdfViewer";
 import EmployeeIdCard from "../common/EmployeeIdCard";
-import { FiEdit2, FiEye, FiChevronDown } from "react-icons/fi";
+import { FiEdit2, FiEye, FiMinus, FiPlus } from "react-icons/fi";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { formatDate } from "../../utils/dateUtils";
@@ -61,6 +67,7 @@ function Profile({
     // Personal and contact information
     const [showPersonal, setShowPersonal] = useState(false);
     const [showBank, setShowBank] = useState(false);
+    const [showCompanyBranding, setShowCompanyBranding] = useState(false);
     const [editingPersonal, setEditingPersonal] = useState(false);
 
     const [address, setAddress] = useState("");
@@ -76,6 +83,13 @@ function Profile({
     const [companyName, setCompanyName] = useState("");
     const [editingCompany, setEditingCompany] = useState(false);
     const [savingCompanyName, setSavingCompanyName] = useState(false);
+
+    const { refreshBranding } = useBranding();
+    const [brandingColor, setBrandingColor] = useState("#2563EB");
+    const [brandingLogoPreview, setBrandingLogoPreview] = useState(null);
+    const [savingBranding, setSavingBranding] = useState(false);
+    const [uploadingBrandingLogo, setUploadingBrandingLogo] = useState(false);
+    const [removingBrandingLogo, setRemovingBrandingLogo] = useState(false);
 
     const isSystemAdmin = role === "SYSTEM_ADMIN";
     const isCompanyAdmin = role === "ADMIN";
@@ -93,6 +107,12 @@ function Profile({
             navigate(location.pathname, { replace: true });
         }
     }, [location.search, location.pathname, navigate, profile]);
+
+
+    useEffect(() => {
+        if (org?.primaryColor) setBrandingColor(org.primaryColor);
+    }, [org?.primaryColor]);
+
 
     // Load company information for admin and employee
     useEffect(() => {
@@ -407,6 +427,67 @@ function Profile({
         }
     };
 
+    const handleBrandingLogoSelect = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (!["image/png", "image/jpeg"].includes(file.type)) {
+        showNotification("Logo must be PNG or JPG.", "error");
+        return;
+    }
+    if (file.size > 1024 * 1024) {
+        showNotification("Logo must not exceed 1 MB.", "error");
+        return;
+    }
+
+    setUploadingBrandingLogo(true);
+    try {
+        const { data } = await getBrandingUploadUrl(file.name, file.type);
+        await uploadBrandingLogo(data.uploadUrl, file);
+        setBrandingLogoPreview(URL.createObjectURL(file));
+        showNotification("Logo uploaded. Click Save Branding to apply.", "success");
+    } catch (error) {
+        showNotification(getErrorMessage(error, "Unable to upload logo."), "error");
+    } finally {
+        setUploadingBrandingLogo(false);
+    }
+};
+
+const handleSaveBranding = async () => {
+    if (!/^#[0-9A-Fa-f]{6}$/.test(brandingColor)) {
+        showNotification("Pick a valid hex colour.", "error");
+        return;
+    }
+    setSavingBranding(true);
+    try {
+        await saveBranding(brandingColor.toUpperCase());
+        await refreshBranding();
+        if (typeof refreshAdminProfile === "function") await refreshAdminProfile();
+        setBrandingLogoPreview(null);
+        showNotification("Branding saved.", "success");
+    } catch (error) {
+        showNotification(getErrorMessage(error, "Unable to save branding."), "error");
+    } finally {
+        setSavingBranding(false);
+    }
+};
+
+    const handleRemoveBrandingLogo = async () => {
+        if (!window.confirm("Remove the company logo?")) return;
+        setRemovingBrandingLogo(true);
+        try {
+            await removeBrandingLogo();
+            await refreshBranding();
+            setBrandingLogoPreview(null);
+            showNotification("Logo removed.", "success");
+        } catch (error) {
+            showNotification(getErrorMessage(error, "Unable to remove logo."), "error");
+        } finally {
+            setRemovingBrandingLogo(false);
+        }
+    };
+
     // Save personal and contact information
     const handleSavePersonal = async () => {
         if (!canEditProfile || savingPersonal) return;
@@ -559,6 +640,7 @@ function Profile({
         if (!isCompanyAdmin) return;
 
         setCompanyName(org?.name || "");
+        setShowCompanyBranding(true);
         setEditingCompany(true);
     };
 
@@ -1064,9 +1146,7 @@ function Profile({
                                 aria-expanded={showPersonal}
                             >
                                 <h3>Personal & Contact</h3>
-                                <FiChevronDown
-                                    className={showPersonal ? "rotate" : ""}
-                                />
+                                {showPersonal ? <FiMinus /> : <FiPlus />}
                             </button>
                             {canEditProfile && !editingPersonal && (
                                 <button
@@ -1182,9 +1262,7 @@ function Profile({
                                 aria-expanded={showBank}
                             >
                                 <h3>Bank & Compliance</h3>
-                                <FiChevronDown
-                                    className={showBank ? "rotate" : ""}
-                                />
+                                {showBank ? <FiMinus /> : <FiPlus />}
                             </button>
                             {canEditProfile && !editingSensitiveDetails && (
                                 <button
@@ -1266,16 +1344,25 @@ function Profile({
                     </div>
                 )}
 
-                {/* Company */}
+                {/* Company & Branding */}
                 {!isSystemAdmin && org && (
-                    <div className="profile-section">
-                        <div className="profile-section-header">
-                            <h3>Company</h3>
-
+                    <section className="profile-section company-branding-section">
+                        <div className="profile-section-header profile-accordion-section-header company-branding-header">
+                            <button
+                                type="button"
+                                className="accordion-header profile-accordion-toggle"
+                                onClick={() =>
+                                    setShowCompanyBranding((previous) => !previous)
+                                }
+                                aria-expanded={showCompanyBranding}
+                            >
+                                <h3>Company & Branding</h3>
+                                {showCompanyBranding ? <FiMinus /> : <FiPlus />}
+                            </button>
                             {isCompanyAdmin && !editingCompany && (
                                 <button
                                     type="button"
-                                    className="profile-edit-btn"
+                                    className="profile-edit-btn profile-accordion-edit-btn"
                                     onClick={startEditingCompany}
                                     title="Edit company name"
                                     aria-label="Edit company name"
@@ -1285,76 +1372,190 @@ function Profile({
                             )}
                         </div>
 
-                        {editingCompany ? (
-                            <form
-                                className="company-form"
-                                onSubmit={handleSaveCompanyName}
-                            >
-                                <div className="company-form-field">
-                                    <label
-                                        className="company-form-label"
-                                        htmlFor="company-name-input"
-                                    >
-                                        Company name
-                                    </label>
+                        {showCompanyBranding && (
+                            <>
+                        <div className="accordion-body company-branding-body">
+                        <div className="company-branding-details">
+                            {editingCompany ? (
+                                <form
+                                    className="company-form"
+                                    onSubmit={handleSaveCompanyName}
+                                >
+                                    <div className="company-form-field">
+                                        <label
+                                            className="company-form-label"
+                                            htmlFor="company-name-input"
+                                        >
+                                            Company name
+                                        </label>
+                                        <input
+                                            id="company-name-input"
+                                            type="text"
+                                            className="company-form-input"
+                                            value={companyName}
+                                            onChange={(event) =>
+                                                setCompanyName(event.target.value)
+                                            }
+                                            maxLength={200}
+                                            required
+                                            autoFocus
+                                        />
+                                    </div>
+                                    <div className="company-form-actions">
+                                        <button
+                                            type="button"
+                                            className="company-btn company-btn-ghost"
+                                            onClick={cancelEditingCompany}
+                                            disabled={savingCompanyName}
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            type="submit"
+                                            className="company-btn company-btn-primary"
+                                            disabled={
+                                                savingCompanyName ||
+                                                companyName.trim() === (org.name || "")
+                                            }
+                                        >
+                                            {savingCompanyName ? "Saving…" : "Save changes"}
+                                        </button>
+                                    </div>
+                                </form>
+                            ) : (
+                                <div className="company-branding-info">
+                                    <div className="company-branding-field">
+                                        <span>Company</span>
+                                        <strong>{org.name || "-"}</strong>
+                                    </div>
+                                    <div className="company-branding-field">
+                                        <span>Company code</span>
+                                        <strong>{org.orgCode || "-"}</strong>
+                                    </div>
+                                    <div className="company-branding-field">
+                                        <span>Status</span>
+                                        <strong>{org.status || "-"}</strong>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
 
-                                    <input
-                                        id="company-name-input"
-                                        type="text"
-                                        className="company-form-input"
-                                        value={companyName}
-                                        onChange={(event) =>
-                                            setCompanyName(event.target.value)
-                                        }
-                                        maxLength={200}
-                                        required
-                                        autoFocus
-                                    />
+                        {isCompanyAdmin && (
+                            <>
+                                <div className="company-branding-divider" />
+                                <div className="company-branding-controls">
+                                    <div className="company-branding-logo">
+                                        <span className="branding-label">Company logo</span>
+                                        <div className="branding-logo-row">
+                                            <div className="branding-logo-chip">
+                                                {(brandingLogoPreview || org.logoUrl) ? (
+                                                    <img
+                                                        src={brandingLogoPreview || org.logoUrl}
+                                                        alt="Company logo"
+                                                    />
+                                                ) : (
+                                                    <span className="company-branding-logo-placeholder">
+                                                        {(org.name || "C").charAt(0).toUpperCase()}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <label className="branding-upload-btn">
+                                                <input
+                                                    type="file"
+                                                    accept="image/png,image/jpeg"
+                                                    onChange={handleBrandingLogoSelect}
+                                                    disabled={uploadingBrandingLogo}
+                                                    hidden
+                                                />
+                                                {uploadingBrandingLogo
+                                                    ? "Uploading…"
+                                                    : org.logoUrl || brandingLogoPreview
+                                                        ? "Replace logo"
+                                                        : "Upload logo"}
+                                            </label>
+                                            {(org.logoUrl || brandingLogoPreview) && (
+                                                <button
+                                                    type="button"
+                                                    className="company-branding-remove"
+                                                    onClick={handleRemoveBrandingLogo}
+                                                    disabled={removingBrandingLogo}
+                                                >
+                                                    {removingBrandingLogo ? "Removing…" : "Remove"}
+                                                </button>
+                                            )}
+                                            <span className="branding-hint">
+                                                PNG or JPG · max 1 MB
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div className="company-branding-colour">
+                                        <label className="branding-label" htmlFor="branding-color-text">
+                                            Primary colour
+                                        </label>
+                                        <div className="branding-color-row">
+                                            <input
+                                                type="color"
+                                                value={brandingColor}
+                                                onChange={(event) => setBrandingColor(event.target.value)}
+                                                className="branding-color-swatch"
+                                                aria-label="Choose primary colour"
+                                            />
+                                            <input
+                                                id="branding-color-text"
+                                                type="text"
+                                                value={brandingColor}
+                                                onChange={(event) => setBrandingColor(event.target.value)}
+                                                className="branding-color-text"
+                                                maxLength={7}
+                                                placeholder="#2563EB"
+                                            />
+                                            <span
+                                                className="branding-color-preview"
+                                                style={{ background: brandingColor }}
+                                                aria-hidden="true"
+                                            />
+                                        </div>
+                                        <p className="branding-hint">
+                                            Used for buttons and active menu items.
+                                        </p>
+                                    </div>
                                 </div>
 
-                                <div className="company-form-actions">
+                                <div className="company-branding-footer">
+                                    <div className="branding-preview-navbar">
+                                        {(brandingLogoPreview || org.logoUrl) && (
+                                            <img
+                                                src={brandingLogoPreview || org.logoUrl}
+                                                alt=""
+                                                className="branding-preview-logo"
+                                            />
+                                        )}
+                                        <span className="branding-preview-name">
+                                            {org.name || "Your company"}
+                                        </span>
+                                        <span
+                                            className="branding-preview-pill"
+                                            style={{ background: brandingColor }}
+                                        >
+                                            Preview
+                                        </span>
+                                    </div>
                                     <button
                                         type="button"
-                                        className="company-btn company-btn-ghost"
-                                        onClick={cancelEditingCompany}
-                                        disabled={savingCompanyName}
+                                        className="profile-save-btn"
+                                        onClick={handleSaveBranding}
+                                        disabled={savingBranding}
                                     >
-                                        Cancel
-                                    </button>
-
-                                    <button
-                                        type="submit"
-                                        className="company-btn company-btn-primary"
-                                        disabled={
-                                            savingCompanyName ||
-                                            companyName.trim() === (org.name || "")
-                                        }
-                                    >
-                                        {savingCompanyName
-                                            ? "Saving…"
-                                            : "Save changes"}
+                                        {savingBranding ? "Saving…" : "Save branding"}
                                     </button>
                                 </div>
-                            </form>
-                        ) : (
-                            <div className="profile-details-grid">
-                                <div className="profile-field">
-                                    <span>Company name</span>
-                                    <strong>{org.name || "-"}</strong>
-                                </div>
-
-                                <div className="profile-field">
-                                    <span>Company code</span>
-                                    <strong>{org.orgCode || "-"}</strong>
-                                </div>
-
-                                <div className="profile-field">
-                                    <span>Status</span>
-                                    <strong>{org.status || "-"}</strong>
-                                </div>
-                            </div>
+                            </>
                         )}
-                    </div>
+                        </div>
+                            </>
+                        )}
+                    </section>
                 )}
 
                 {/* Uploaded Documents */}

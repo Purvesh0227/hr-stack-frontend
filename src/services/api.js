@@ -638,5 +638,19 @@ export const downloadPayrollDeductionsCsv = (month, year) =>
         responseType: "blob"
     });
 
+// ---------------- Branding ---------------
+
+export const getBrandingUploadUrl = (fileName, contentType) =>
+    FILE_API.get("/organization/me/branding/upload-url", { params: { fileName, contentType } });
+
+export const uploadBrandingLogo = (uploadUrl, file) =>
+    axios.put(uploadUrl, file, { headers: { "Content-Type": file.type } });
+
+export const saveBranding = (primaryColor) =>
+    FILE_API.patch("/organization/me/branding", { primaryColor });
+
+export const removeBrandingLogo = () =>
+    FILE_API.delete("/organization/me/branding/logo");
+
 export default API;
 
