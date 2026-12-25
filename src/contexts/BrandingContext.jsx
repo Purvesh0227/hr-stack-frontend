@@ -4,12 +4,14 @@ import { readStorageItem } from "../utils/storage";
 
 const BrandingContext = createContext(null);
 
+const FALLBACK_BRANDING = {
+    logoUrl: null,
+    primaryColor: null,
+    orgName: null
+};
+
 export function BrandingProvider({ children }) {
-    const [branding, setBranding] = useState({
-        logoUrl: null,
-        primaryColor: null,
-        orgName: null
-    });
+    const [branding, setBranding] = useState(FALLBACK_BRANDING);
 
     const applyBranding = (data) => {
         const colour = data?.primaryColor || null;
@@ -58,6 +60,9 @@ export function BrandingProvider({ children }) {
 
 export function useBranding() {
     const ctx = useContext(BrandingContext);
-    if (!ctx) throw new Error("useBranding must be used within BrandingProvider");
-    return ctx;
+    if (ctx) return ctx;
+    return {
+        branding: FALLBACK_BRANDING,
+        refreshBranding: () => {}
+    };
 }
