@@ -10,6 +10,8 @@ import "./index.css";
 import "./App.css";
 import { HelmetProvider } from "react-helmet-async";
 
+import { BrandingProvider } from "./contexts/BrandingContext";
+
 const registerServiceWorker = async () => {
     if (!("serviceWorker" in navigator)) {
         console.warn("Service Worker is not supported.");
@@ -51,9 +53,11 @@ ReactDOM.createRoot(
 ).render(
     <BrowserRouter basename="/hr-stack-frontend">
         <ThemeProvider>
-            <HelmetProvider> 
-                <App />
-            </HelmetProvider>
+            <BrandingProvider>
+                <HelmetProvider> 
+                    <App />
+                </HelmetProvider>
+            </BrandingProvider>
         </ThemeProvider>
     </BrowserRouter>
 );

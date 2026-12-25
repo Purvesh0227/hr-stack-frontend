@@ -1,33 +1,37 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiSearch, FiUser, FiShield, FiCornerDownLeft, FiLifeBuoy, FiSmartphone  } from "react-icons/fi";
 import {
-    MdDashboard,
-    MdAccountBalanceWallet
-} from "react-icons/md";
+    FiSearch, FiUser, FiShield, FiCornerDownLeft, FiLifeBuoy,
+    FiSmartphone, FiBell, FiFileText, FiAlertCircle, FiCalendar,
+    FiUsers, FiDollarSign, FiTrendingUp, FiLayers
+} from "react-icons/fi";
+import { MdDashboard, MdAccountBalanceWallet } from "react-icons/md";
 import { FaCalendarCheck } from "react-icons/fa6";
 import { IoSettingsSharp } from "react-icons/io5";
-import { FiBell } from "react-icons/fi";
 import { FaUsers } from "react-icons/fa6";
 import { getAllEmployees, getAllAdmins, isRequestCancelled } from "../services/api";
 import useDebounce from "../hooks/useDebounce";
 import { readStorageItem } from "../utils/storage";
 import "../styles/GlobalSearch.css";
 
-// Pages everyone can open. `keywords` = extra words that also match.
+// Pages everyone can open
 const PAGES = [
     { label: "Dashboard", path: "/", icon: MdDashboard, keywords: "home overview" },
-    { label: "Attendance", path: "/attendance", icon: FaCalendarCheck, keywords: "qr otp present absent mark" },
-    { label: "Finance", path: "/finance", icon: MdAccountBalanceWallet, keywords: "salary slip payroll payslip" },
+    { label: "Attendance", path: "/attendance", icon: FaCalendarCheck, keywords: "qr otp present absent mark corrections" },
+    { label: "Leaves", path: "/leaves", icon: FiCalendar, keywords: "leave apply balance sick casual earned unpaid calendar" },
+    { label: "Finance", path: "/finance", icon: MdAccountBalanceWallet, keywords: "salary slip payroll payslip structure" },
     { label: "Announcements", path: "/announcements", icon: FiBell, keywords: "notice news update circular" },
     { label: "App Releases", path: "/app-releases", icon: FiSmartphone, keywords: "apk exe download version release" },
-    { label: "Settings", path: "/settings", icon: IoSettingsSharp, keywords: "password security 2fa profile notification theme" }
+    { label: "Settings", path: "/settings", icon: IoSettingsSharp, keywords: "password security 2fa profile notification theme branding" }
 ];
 
+// Admin-only pages
 const ADMIN_PAGES = [
-    { label: "Employees", path: "/employees", icon: FaUsers, keywords: "staff people team" },
-    { label: "Admins", path: "/admins", icon: FiShield, keywords: "administrators" },
-    { label: "Support Tickets", path: "/support-tickets", icon: FiLifeBuoy, keywords: "help desk issue problem ticket" }
+    { label: "Employees", path: "/employees", icon: FaUsers, keywords: "staff people team invite bulk" },
+    { label: "Admins", path: "/admins", icon: FiShield, keywords: "administrators profile changes" },
+    { label: "Support Tickets", path: "/support-tickets", icon: FiLifeBuoy, keywords: "help desk issue problem ticket" },
+    { label: "Holidays", path: "/holidays", icon: FiCalendar, keywords: "holiday calendar public date" },
+    { label: "Payroll Reports", path: "/finance", icon: FiTrendingUp, keywords: "payroll report summary disbursement deductions csv" }
 ];
 
 const MIN_PEOPLE_QUERY = 2;
@@ -51,7 +55,7 @@ function GlobalSearch() {
 
     const debounced = useDebounce(query.trim(), 300);
 
-    // ----- pages (instant, no API) -----
+    // pages — instant, no API
     const pageResults = useMemo(() => {
         const q = query.trim().toLowerCase();
         const all = isAdmin ? [...PAGES, ...ADMIN_PAGES] : PAGES;
@@ -62,10 +66,10 @@ function GlobalSearch() {
             .filter((p) =>
                 `${p.label} ${p.keywords}`.toLowerCase().includes(q)
             )
-            .map((p) => ({ kind: "page", key: `page-${p.path}`, ...p }));
+            .map((p) => ({ kind: "page", key: `page-${p.path}-${p.label}`, ...p }));
     }, [query, isAdmin]);
 
-    // ----- people (admin only, uses existing list APIs) -----
+    // people — admin only
     useEffect(() => {
         if (!isAdmin || debounced.length < MIN_PEOPLE_QUERY) {
             setEmployees([]);
@@ -125,10 +129,7 @@ function GlobalSearch() {
         path: "/admins"
     }));
 
-    // one flat list so arrow keys move through every group
     const results = [...pageResults, ...employeeResults, ...adminResults];
-
-    // keep highlighted row valid when the list shrinks
     const safeIndex = Math.min(activeIndex, Math.max(results.length - 1, 0));
 
     const close = () => {
@@ -154,7 +155,7 @@ function GlobalSearch() {
         return () => document.removeEventListener("mousedown", onClickOutside);
     }, []);
 
-    // Ctrl/Cmd + K focuses the box
+    // Ctrl/Cmd + K focuses
     useEffect(() => {
         const onKey = (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {

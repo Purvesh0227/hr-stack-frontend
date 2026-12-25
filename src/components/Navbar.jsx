@@ -5,12 +5,12 @@ import NotificationBell from "./common/NotificationBell";
 import ProfileCard from "./ProfileCard";
 import GlobalSearch from "./GlobalSearch";
 import { readStorageItem } from "../utils/storage";
+import { useBranding } from "../contexts/BrandingContext";
 
 function Navbar({ role, employee, adminProfile }) {
     const navigate = useNavigate();
 
-    // TASK 080: brand the navbar with the employee's company name.
-    // System admin has no company — fall back to HRStack.
+    const {branding} = useBranding();
     const orgName = (readStorageItem("orgName") || "").trim();
     const brandText =
         role === "SYSTEM_ADMIN" || !orgName
@@ -25,7 +25,10 @@ function Navbar({ role, employee, adminProfile }) {
                 type="button"
                 title={brandText}
             >
-                {brandText}
+                {branding?.logoUrl && (
+                    <img src={branding.logoUrl} alt={brandText} className="navbar-logo-img" />
+                )}
+                <span className="navbar-logo-text">{brandText}</span>
             </button>
 
             <GlobalSearch />
