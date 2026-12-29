@@ -130,6 +130,7 @@ function RegisterOrg() {
 
             try {
                 await registerOrganization(fd);
+                window.gtag?.("event", "sign_up", { method: "company" });
                 setSubmitted(true);
             } catch (error) {
                 setSubmitError(getApiErrorMessage(error, "Could not submit registration."));
