@@ -1,44 +1,67 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 
 import Login from "./pages/Login";
-import Register from "./pages/Register";
-import Dashboard from "./pages/Dashboard";
-import NotFound from "./pages/NotFound";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RoleRoute from "./components/RoleRoute";
 import OrgStatusGate from "./components/OrgStatusGate";
-import OrgStatusPage from "./pages/OrgStatusPage";
-import SetPassword from "./pages/SetPassword";
-import { ROLES } from "./utils/roles";
-import RegisterOrg from "./pages/RegisterOrg";
-import LeavesPage from "./pages/Dashboard/LeavesPage";
-
-import OrganizationDetailPage from "./pages/SystemAdmin/OrganizationDetailPage";
-
-import SupportTicketsPage from "./pages/Dashboard/SupportTicketsPage";
-
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import FAQ from "./pages/FAQ";
-
-import VerifyEmail from "./pages/VerifyEmail";
-import AppReleasesPage from "./pages/Dashboard/AppReleasesPage";
-import Support from "./pages/Support";
-import QrScanPage from "./pages/QrScanPage";
-
-import HomeByRole from "./pages/Dashboard/HomeByRole";
-import Employees from "./pages/Dashboard/Employees";
-import Admins from "./pages/Dashboard/Admins";
-import AttendancePage from "./pages/Dashboard/AttendancePage";
-import FinancePage from "./pages/Dashboard/FinancePage";
-import SettingsPage from "./pages/Dashboard/SettingsPage";
 import AlreadyLoggedIn from "./pages/AlreadyLoggedIn";
-import ForgotPassword from "./pages/ForgotPassword";
+import { ROLES } from "./utils/roles";
 import { readStorageJson } from "./utils/storage";
-import AnnouncementsPage from "./pages/Dashboard/AnnouncementsPage";
-import OrganizationsPage from "./pages/SystemAdmin/OrganizationsPage";
 
+// Downloads a page only when it is opened.
+// After a new deploy old files disappear, so reload once if a page fails to load.
+function page(load) {
+    const Component = lazy(() =>
+        load()
+            .then((module) => {
+                sessionStorage.removeItem("chunkReload");
+                return module;
+            })
+            .catch((error) => {
+                if (navigator.onLine && !sessionStorage.getItem("chunkReload")) {
+                    sessionStorage.setItem("chunkReload", "1");
+                    window.location.reload();
+                    return new Promise(() => {});
+                }
+                throw error;
+            })
+    );
 
-import HolidaysPage from "./pages/Dashboard/HolidaysPage";
+    return function LazyPage() {
+        return (
+            <Suspense fallback={<p role="status" style={{ padding: 24 }}>Loading...</p>}>
+                <Component />
+            </Suspense>
+        );
+    };
+}
+
+const Register = page(() => import("./pages/Register"));
+const Dashboard = page(() => import("./pages/Dashboard"));
+const NotFound = page(() => import("./pages/NotFound"));
+const OrgStatusPage = page(() => import("./pages/OrgStatusPage"));
+const SetPassword = page(() => import("./pages/SetPassword"));
+const RegisterOrg = page(() => import("./pages/RegisterOrg"));
+const VerifyEmail = page(() => import("./pages/VerifyEmail"));
+const ForgotPassword = page(() => import("./pages/ForgotPassword"));
+const PrivacyPolicy = page(() => import("./pages/PrivacyPolicy"));
+const FAQ = page(() => import("./pages/FAQ"));
+const Support = page(() => import("./pages/Support"));
+const QrScanPage = page(() => import("./pages/QrScanPage"));
+const HomeByRole = page(() => import("./pages/Dashboard/HomeByRole"));
+const Employees = page(() => import("./pages/Dashboard/Employees"));
+const Admins = page(() => import("./pages/Dashboard/Admins"));
+const AttendancePage = page(() => import("./pages/Dashboard/AttendancePage"));
+const FinancePage = page(() => import("./pages/Dashboard/FinancePage"));
+const SettingsPage = page(() => import("./pages/Dashboard/SettingsPage"));
+const LeavesPage = page(() => import("./pages/Dashboard/LeavesPage"));
+const HolidaysPage = page(() => import("./pages/Dashboard/HolidaysPage"));
+const SupportTicketsPage = page(() => import("./pages/Dashboard/SupportTicketsPage"));
+const AnnouncementsPage = page(() => import("./pages/Dashboard/AnnouncementsPage"));
+const AppReleasesPage = page(() => import("./pages/Dashboard/AppReleasesPage"));
+const OrganizationsPage = page(() => import("./pages/SystemAdmin/OrganizationsPage"));
+const OrganizationDetailPage = page(() => import("./pages/SystemAdmin/OrganizationDetailPage"));
 
 function AuthEntry({ children }) {
     const employee = readStorageJson("employee");
@@ -120,7 +143,7 @@ function AppRoutes() {
                 <Route path="leaves" element={
                     <RoleRoute allowedRoles={COMPANY_ROLES}><LeavesPage /></RoleRoute>
                 } />
-                
+
                 <Route path="announcements" element={
                     <RoleRoute allowedRoles={COMPANY_ROLES}><AnnouncementsPage /></RoleRoute>
                 } />
