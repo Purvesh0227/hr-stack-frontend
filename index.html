@@ -1,33 +1,31 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-LXQ2032T7Y"></script>
-  <script>
-  (function() {
-    // 1. Check if we were redirected from the 404 page
-    var redirectPath = sessionStorage.getItem('redirectPath');
-    
-    if (redirectPath) {
-      // 2. Clear it from memory so it doesn't loop
-      sessionStorage.removeItem('redirectPath');
-      
-      // 3. Change the URL back to what the user originally wanted (e.g., /privacy-policy)
-      window.history.replaceState(null, null, redirectPath);
-    }
-  })();
-</script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    gtag('config', 'G-LXQ2032T7Y');
-  </script>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/hr-stack-frontend/icons/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="HRStack: manage attendance, leave, salary slips and employees for your company." />
     <title>HRStack</title>
+    <link rel="icon" type="image/png" href="/hr-stack-frontend/icons/icon-192.png" />
+
+    <!-- Restore the address after the 404 page redirect (must run before Analytics) -->
+    <script>
+      (function () {
+        var redirectPath = sessionStorage.getItem('redirectPath');
+        if (redirectPath) {
+          sessionStorage.removeItem('redirectPath');
+          window.history.replaceState(null, null, redirectPath);
+        }
+      })();
+    </script>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-LXQ2032T7Y"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-LXQ2032T7Y');
+    </script>
   </head>
   <body>
     <div id="root"></div>
