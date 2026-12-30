@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { FiMail, FiPhone, FiX, FiMessageSquare, FiCheckCircle, FiClock, FiLock, FiPaperclip, FiTrash2, FiFileText, FiImage, FiVideo } from "react-icons/fi";
+import { FiX, FiMessageSquare, FiCheckCircle, FiClock, FiLock, FiPaperclip, FiTrash2, FiFileText, FiImage, FiVideo } from "react-icons/fi";
 import { useNotification } from "../contexts/NotificationContext";
 import { createSupportTicket, getMySupportTickets, getSupportTicketUploadUrl } from "../services/api";
 import "../styles/global.css";
@@ -10,9 +10,9 @@ import { Helmet } from "react-helmet-async";
 const MAX_FILES = 3;
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_TYPES = [
-    "image/png", 
-    "image/jpeg", 
-    "application/pdf", 
+    "image/png",
+    "image/jpeg",
+    "application/pdf",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document", // DOCX
     "video/mp4"
 ];
@@ -27,7 +27,7 @@ function Support() {
     const navigate = useNavigate();
     const { showNotification } = useNotification();
     const fileInputRef = useRef(null);
-    
+
     // Check if user is logged in (any role)
     const isLoggedIn = Boolean(localStorage.getItem("token"));
 
@@ -53,7 +53,7 @@ function Support() {
         return () => window.removeEventListener("resize", handleResize);
     }, []);
 
-        useEffect(() => {
+    useEffect(() => {
         if (!canUseMyTickets) return;
 
         const fetchMyTickets = async () => {
@@ -111,7 +111,7 @@ function Support() {
             for (const file of attachments) {
                 // Get presigned URL from backend
                 const { data } = await getSupportTicketUploadUrl(file.name, file.type);
-                
+
                 // Upload directly to S3
                 await axios.put(data.uploadUrl, file, {
                     headers: { "Content-Type": file.type }
@@ -126,17 +126,17 @@ function Support() {
             }
 
             // 2. Submit Ticket with attachment keys
-            await createSupportTicket({ 
-                subject, 
-                message, 
+            await createSupportTicket({
+                subject,
+                message,
                 priority,
-                attachments: uploadedFiles 
+                attachments: uploadedFiles
             });
 
             setSubmitted(true);
             showNotification("Ticket submitted successfully!", "success");
             setAttachments([]);
-            
+
             // Refresh the ticket list
             const { data } = await getMySupportTickets(0, 5);
             setMyTickets(data.content || []);
@@ -177,21 +177,21 @@ function Support() {
         <>
             <Helmet>
                 <title>Contact Support - HRStack</title>
-                <meta name="description" content="Need help with HRStack? Submit a support ticket and our team will get back to you." />
+                <meta name="description" content="Need help with HRStack? Submit a support ticket and your company admin will get back to you." />
             </Helmet>
 
             <div style={{ minHeight: "100vh", background: "var(--bg-page)", padding: isMobile ? "20px" : "40px", display: "flex", justifyContent: "center" }}>
                 <div style={{ width: "100%", maxWidth: "1100px", display: "flex", flexDirection: "column", marginTop: "20px" }}>
-                    
+
                     {/* TOP BAR */}
                     <div style={{ marginBottom: "40px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
-                        <button 
-                            onClick={handleExit} 
-                            style={{ 
-                                display: "inline-flex", alignItems: "center", gap: "8px", 
-                                padding: "8px 16px", background: "var(--bg-card)", 
-                                border: "1px solid var(--border-color)", borderRadius: "99px", 
-                                color: "var(--text-secondary)", cursor: "pointer", fontSize: "14px", 
+                        <button
+                            onClick={handleExit}
+                            style={{
+                                display: "inline-flex", alignItems: "center", gap: "8px",
+                                padding: "8px 16px", background: "var(--bg-card)",
+                                border: "1px solid var(--border-color)", borderRadius: "99px",
+                                color: "var(--text-secondary)", cursor: "pointer", fontSize: "14px",
                                 fontWeight: "500", transition: "all 0.2s ease"
                             }}
                             onMouseOver={(e) => e.currentTarget.style.borderColor = "var(--border-strong)"}
@@ -219,46 +219,21 @@ function Support() {
                     </div>
 
                     {/* HEADER */}
-                    <div style={{ marginBottom: "50px", maxWidth: "600px" }}>
+                    <div style={{ marginBottom: "40px", maxWidth: "640px" }}>
                         <h1 style={{ color: "var(--text-primary)", fontSize: isMobile ? "36px" : "48px", margin: "0 0 15px 0", fontWeight: "700", letterSpacing: "-1px" }}>
                             Contact Support
                         </h1>
                         <p style={{ color: "var(--text-secondary)", margin: 0, fontSize: "18px", lineHeight: "1.6" }}>
-                            Have an issue or a question? Submit a ticket below and our HR team will get back to you as soon as possible.
+                            Have an issue or a question? Submit a ticket below and your organization admin will get back to you as soon as possible.
                         </p>
                     </div>
 
-                    {/* MAIN GRID */}
-                    <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1.5fr", gap: "40px", alignItems: "start" }}>
-                        
-                        {/* LEFT COLUMN: Contact Info */}
-                        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-                            <div style={{ padding: "24px", background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px" }}>
-                                <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
-                                    <div style={{ padding: "10px", background: "rgba(59, 130, 246, 0.1)", borderRadius: "8px", color: "#3b82f6" }}>
-                                        <FiMail size={20} />
-                                    </div>
-                                    <h3 style={{ margin: 0, color: "var(--text-primary)", fontSize: "18px" }}>Email Us</h3>
-                                </div>
-                                <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: "0 0 12px 0" }}>Our team is available to help 24/7.</p>
-                                <a href="mailto:support@hrstack.com" style={{ color: "var(--accent-blue)", fontWeight: "600", textDecoration: "none", fontSize: "15px" }}>support@hrstack.com</a>
-                            </div>
+                    {/* MAIN 2-COLUMN AREA: FORM (left) + RECENT TICKETS (right) */}
+                    <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1.35fr 1fr", gap: "32px", alignItems: "start" }}>
 
-                            <div style={{ padding: "24px", background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px" }}>
-                                <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
-                                    <div style={{ padding: "10px", background: "rgba(16, 185, 129, 0.1)", borderRadius: "8px", color: "#10b981" }}>
-                                        <FiPhone size={20} />
-                                    </div>
-                                    <h3 style={{ margin: 0, color: "var(--text-primary)", fontSize: "18px" }}>Call Us</h3>
-                                </div>
-                                <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: "0 0 12px 0" }}>Mon-Fri from 9am to 6pm.</p>
-                                <a href="tel:+919999999999" style={{ color: "var(--accent-blue)", fontWeight: "600", textDecoration: "none", fontSize: "15px" }}>+91 99999 99999</a>
-                            </div>
-                        </div>
+                        {/* LEFT COLUMN: Form or Login Prompt */}
+                        <div style={{ background: "var(--bg-card)", padding: isMobile ? "24px" : "36px", borderRadius: "16px", border: "1px solid var(--border-color)", boxShadow: "0 10px 40px rgba(0,0,0,0.03)" }}>
 
-                        {/* RIGHT COLUMN: Form or Login Prompt */}
-                        <div style={{ background: "var(--bg-card)", padding: isMobile ? "24px" : "40px", borderRadius: "16px", border: "1px solid var(--border-color)", boxShadow: "0 10px 40px rgba(0,0,0,0.03)" }}>
-                            
                             {!isCompanyUser ? (
                                 <div style={{ textAlign: "center", padding: "40px 0" }}>
                                     <div style={{ width: "64px", height: "64px", background: "rgba(59, 130, 246, 0.1)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px auto", color: "#3b82f6" }}>
@@ -269,7 +244,7 @@ function Support() {
                                     </h2>
                                     <p style={{ color: "var(--text-secondary)", marginBottom: "30px", fontSize: "15px" }}>
                                         {isLoggedIn
-                                            ? "Support tickets are for company users. Use the email or phone contacts to the left for help."
+                                            ? "Support tickets are for company users. This page is not available for the System Admin role."
                                             : "You need to be logged in to submit a support ticket."}
                                     </p>
                                     {!isLoggedIn && (
@@ -285,15 +260,15 @@ function Support() {
                                     </div>
                                     <h2 style={{ color: "var(--text-primary)", marginBottom: "10px", fontSize: "24px" }}>Ticket Submitted</h2>
                                     <p style={{ color: "var(--text-secondary)", marginBottom: "30px", fontSize: "15px" }}>
-                                        Your ticket has been sent to our HR team.
+                                        Your ticket has been sent to your organization admin.
                                     </p>
                                     <button onClick={() => { setSubmitted(false); setSubject(""); setMessage(""); }} style={{ padding: "12px 24px", background: "var(--bg-page)", border: "1px solid var(--border-color)", borderRadius: "8px", color: "var(--text-primary)", cursor: "pointer", fontWeight: "600", fontSize: "15px" }}>
                                         Submit Another Ticket
                                     </button>
                                 </div>
                             ) : (
-                                <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-                                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
+                                <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
+                                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
                                         <FiMessageSquare size={24} color="var(--accent-blue)" />
                                         <h2 style={{ margin: 0, color: "var(--text-primary)", fontSize: "22px" }}>Submit a Ticket</h2>
                                     </div>
@@ -312,7 +287,7 @@ function Support() {
                                             <option value="URGENT">Urgent - System is down</option>
                                         </select>
                                     </div>
-                                    
+
                                     <div>
                                         <label style={labelStyle}>Message</label>
                                         <textarea rows="5" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Please provide as much detail as possible..." style={{...inputStyle, resize: "vertical"}} required />
@@ -321,7 +296,7 @@ function Support() {
                                     {/* FILE UPLOAD SECTION */}
                                     <div>
                                         <label style={labelStyle}>
-                                            Attachments 
+                                            Attachments
                                             <span style={{ fontSize: "12px", color: "var(--text-secondary)", marginLeft: "8px" }}>
                                                 ({attachments.length}/{MAX_FILES} · Max 5MB each · PDF, DOCX, PNG, JPG, MP4)
                                             </span>
@@ -366,46 +341,69 @@ function Support() {
                                         )}
                                     </div>
 
-                                    <button type="submit" disabled={loading} style={{ padding: "14px", background: "var(--bg-primary-btn)", color: "var(--text-on-active)", border: "none", borderRadius: "8px", fontSize: "16px", fontWeight: "600", cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.7 : 1, marginTop: "10px" }}>
+                                    <button type="submit" disabled={loading} style={{ padding: "14px", background: "var(--bg-primary-btn)", color: "var(--text-on-active)", border: "none", borderRadius: "8px", fontSize: "16px", fontWeight: "600", cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.7 : 1, marginTop: "6px" }}>
                                         {loading ? "Uploading & Submitting..." : "Submit Ticket"}
                                     </button>
                                 </form>
                             )}
                         </div>
-                    </div>
 
-                    {/* BOTTOM SECTION: My Recent Tickets */}
-                    {canUseMyTickets && myTickets.length > 0 && (
-                        <div style={{ marginTop: "60px" }}>
-                            <h2 style={{ color: "var(--text-primary)", fontSize: "24px", marginBottom: "20px" }}>My Recent Tickets</h2>
-                            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", overflow: "hidden" }}>
-                                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                                    <thead>
-                                        <tr style={{ background: "var(--bg-page)", borderBottom: "1px solid var(--border-color)" }}>
-                                            <th style={{ padding: "16px 20px", color: "var(--text-secondary)", fontSize: "13px", fontWeight: "600" }}>Subject</th>
-                                            <th style={{ padding: "16px 20px", color: "var(--text-secondary)", fontSize: "13px", fontWeight: "600" }}>Priority</th>
-                                            <th style={{ padding: "16px 20px", color: "var(--text-secondary)", fontSize: "13px", fontWeight: "600" }}>Date</th>
-                                            <th style={{ padding: "16px 20px", color: "var(--text-secondary)", fontSize: "13px", fontWeight: "600" }}>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                        {/* RIGHT COLUMN: My Recent Tickets */}
+                        {canUseMyTickets && (
+                            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: isMobile ? "20px" : "28px", boxShadow: "0 10px 40px rgba(0,0,0,0.03)" }}>
+                                <h2 style={{ color: "var(--text-primary)", fontSize: "20px", margin: "0 0 18px 0" }}>
+                                    My Recent Tickets
+                                </h2>
+
+                                {myTickets.length === 0 ? (
+                                    <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: 0 }}>
+                                        You haven't submitted any tickets yet.
+                                    </p>
+                                ) : (
+                                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                                         {myTickets.map((ticket) => (
-                                            <tr key={ticket.id} style={{ borderBottom: "1px solid var(--border-color)" }}>
-                                                <td style={{ padding: "16px 20px", color: "var(--text-primary)", fontSize: "14px", fontWeight: "500" }}>{ticket.subject}</td>
-                                                <td style={{ padding: "16px 20px", color: "var(--text-secondary)", fontSize: "14px" }}>{ticket.priority}</td>
-                                                <td style={{ padding: "16px 20px", color: "var(--text-secondary)", fontSize: "14px" }}>{new Date(ticket.createdOn).toLocaleDateString()}</td>
-                                                <td style={{ padding: "16px 20px" }}>
-                                                    <span style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "4px 10px", borderRadius: "99px", fontSize: "12px", fontWeight: "600", background: ticket.status === "RESOLVED" ? "rgba(22, 163, 74, 0.1)" : "rgba(202, 138, 4, 0.1)", color: ticket.status === "RESOLVED" ? "#16a34a" : "#ca8a04" }}>
-                                                        {ticket.status === "RESOLVED" ? <FiCheckCircle /> : <FiClock />} {ticket.status}
+                                            <div
+                                                key={ticket.id}
+                                                style={{
+                                                    padding: "14px 16px",
+                                                    background: "var(--bg-page)",
+                                                    border: "1px solid var(--border-color)",
+                                                    borderRadius: "12px"
+                                                }}
+                                            >
+                                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", marginBottom: "8px" }}>
+                                                    <strong style={{ color: "var(--text-primary)", fontSize: "15px", fontWeight: "600", lineHeight: "1.35", wordBreak: "break-word" }}>
+                                                        {ticket.subject}
+                                                    </strong>
+                                                    <span
+                                                        style={{
+                                                            display: "inline-flex",
+                                                            alignItems: "center",
+                                                            gap: "5px",
+                                                            padding: "3px 9px",
+                                                            borderRadius: "99px",
+                                                            fontSize: "11px",
+                                                            fontWeight: "600",
+                                                            flexShrink: 0,
+                                                            background: ticket.status === "RESOLVED" ? "rgba(22, 163, 74, 0.1)" : "rgba(202, 138, 4, 0.1)",
+                                                            color: ticket.status === "RESOLVED" ? "#16a34a" : "#ca8a04"
+                                                        }}
+                                                    >
+                                                        {ticket.status === "RESOLVED" ? <FiCheckCircle size={12} /> : <FiClock size={12} />}
+                                                        {ticket.status}
                                                     </span>
-                                                </td>
-                                            </tr>
+                                                </div>
+                                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", fontSize: "12px", color: "var(--text-secondary)" }}>
+                                                    <span>Priority: <strong style={{ color: "var(--text-primary)", fontWeight: "600" }}>{ticket.priority}</strong></span>
+                                                    <span>{new Date(ticket.createdOn).toLocaleDateString()}</span>
+                                                </div>
+                                            </div>
                                         ))}
-                                    </tbody>
-                                </table>
+                                    </div>
+                                )}
                             </div>
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </div>
             </div>
         </>
